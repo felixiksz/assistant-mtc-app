@@ -456,7 +456,7 @@ const Fenetre = {
     formules: { nom: "Formules", mods: [["formules", "Formules"], ["comparer", "Comparer"], ["proposer", "Prescrire"]] },
     diagnostic: { nom: "Diagnostic", mods: [["syndromes", "Syndromes"], ["diag-signes", "Diagnostic par signes"], ["cas-pratique", "Cas cliniques"], ["tableaux-psy", "Tableaux Psy"]] },
     acupuncture: { nom: "Acupuncture", mods: [["points", "Points"], ["circuits", "Circuits"], ["tung", "Points Tung"], ["proposer-circuits", "Proposer un circuit"]] },
-    theorie: { nom: "Théorie", mods: [["psy", "Principes Taoïstes"], ["su-wen-74", "Sù Wèn 74"]] }
+    theorie: { nom: "Théorie", mods: [["psy", "Principes Taoïstes"], ["su-wen-74", "Sù Wèn 74"], ["pouls-classiques", "Pouls classiques"]] }
   },
   moduleCourant() {
     const p = document.querySelector(".tab-panel.active"), m = p ? p.id.replace(/^tab-/, "") : null;

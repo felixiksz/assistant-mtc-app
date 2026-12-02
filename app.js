@@ -209,7 +209,7 @@ Store.init();
    Les onglets dont les données sont absentes (introuvables dans le dépôt) sont retirés, au lieu d'afficher des erreurs. Une erreur autre qu'« introuvable »
    (réseau, jeton refusé) ne retire rien. */
 window.addEventListener("load", async () => {          // après l'exécution de tous les scripts (tung.js attend le bouton de l'onglet Tung)
-  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json", "su-wen-74": "notes_livres/su_wen_74.json" };
+  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json", "su-wen-74": "notes_livres/su_wen_74.json", "pouls-classiques": "notes_livres/pouls_classiques.json" };
   for (const [onglet, chemin] of Object.entries(sondes)) {
     if (await Store.existe(chemin) === false) document.querySelectorAll(`.tab-btn[data-tab="${onglet}"]`).forEach(b => b.remove());
   }
@@ -6860,3 +6860,20 @@ const SuWen74 = {
   }
 };
 SuWen74.load();
+
+/* ============================= Théorie > Pouls selon les classiques =============================
+   Fiche à sections (titre, tableau, remarques) lue dans data/notes_livres/pouls_classiques.json, jamais copiée dans la base partagée.
+   Sur écran étroit, chaque ligne devient une carte : l'intitulé de la colonne est repris dans data-col. */
+const PoulsClassiques = {
+  async load() {
+    const el = document.getElementById("pouls-classiques-detail");
+    let d;
+    try { d = await Store.readJSON("notes_livres/pouls_classiques.json"); }
+    catch (e) { el.innerHTML = `<p class="muted">Notes indisponibles (${escapeHtml(e.message)}).</p>`; return; }
+    const section = s => `<section><h3>${escapeHtml(s.titre)}</h3><table class="notes-table"><thead><tr>${s.colonnes.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead><tbody>` +
+      s.lignes.map(l => `<tr>${l.map((v, i) => `<td data-col="${escapeHtml(s.colonnes[i])}">${escapeHtml(v)}</td>`).join("")}</tr>`).join("") +
+      `</tbody></table>${(s.remarques || []).map(r => `<p class="muted notes-rem">${escapeHtml(r)}</p>`).join("")}</section>`;
+    el.innerHTML = `<h2>${escapeHtml(d.titre)}</h2><p class="muted">${escapeHtml(d.note)}</p>${d.sections.map(section).join("")}`;
+  }
+};
+PoulsClassiques.load();
