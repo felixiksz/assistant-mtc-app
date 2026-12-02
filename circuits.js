@@ -958,7 +958,20 @@ const Circuits = {
       });
     }).map(p => ({ point: String(p.point).replace(/\s+/g, ""), categorie: this.categoriesDe(p).join(" ; "), action: this.actionsDe(p).slice(0, 2).join(" ; "), statut: "base", auto: true, retenu: true }));
   },
-  numPoint(s) { const m = String(s).match(/(\d+)/); return m ? +m[1] : 0; },
+  numPoint(s) { const m = String(s).match(/(\d+)/); return m ? +m[1] : 999; },       // les points sans numéro (hors méridien…) viennent après
+  // canaux que le cours donne à un point hors méridien (« RM / DM »)
+  canauxExtra(d) { return String(d.canal_indicatif || "").split(/[\/,+]/).map(x => x.trim()).filter(Boolean); },
+  // points hors méridien d'un canal, au format des propositions
+  async horsMeridienDe(code) {
+    if (typeof Points === "undefined") return [];
+    try { await Points.pret; } catch (e) { return []; }
+    return (Points.entries || []).filter(e => e.canal === "EXTRA" && this.canauxExtra(e.data).includes(code)).map(e => {
+      const d = e.data;
+      return { point: d.pinyin || e.id, categorie: "hors méridien : " + this.canauxExtra(d).join(" / "), action: this.actionsDe(d).slice(0, 2).join(" ; "), saignee: this.saigneeDe(d), indic: d, horsMeridien: true };
+    });
+  },
+  // fiche d'un point hors méridien d'après son nom
+  extraParNom(nom) { const e = typeof Points !== "undefined" && (Points.entries || []).find(x => x.canal === "EXTRA" && this.cleP(x.data.pinyin || x.id) === this.cleP(nom)); return e ? e.data : null; },
   // liste affichée d'un canal : tes points + les points standard qui n'y sont pas encore (par ordre numérique)
   ptsAffiches(code, c) {
     const l = this.ptsDe(code);
@@ -1033,7 +1046,8 @@ const Circuits = {
         if (ex) ex.categorie = [ex.categorie, txt].filter(Boolean).join(" ; ");
         else base.push({ point: String(p.point).replace(/\s+/g, ""), categorie: txt, action: this.actionsDe(p).slice(0, 2).join(" ; "), saignee: this.saigneeDe(p), indic: p, vaisseau: true });
       });
-      if (axe) return base;
+      const hors = await this.horsMeridienDe(code);
+      if (axe) return [...base, ...hors];
       // points d'intersection : un point d'intersection fait partie de tous les canaux qu'il croise ; on les regroupe à part (repliés)
       const m = await this.chargerInter(), vus = new Set(base.map(x => this.cleP(x.point))), inters = [];
       propre.forEach(p => {
@@ -1051,10 +1065,10 @@ const Circuits = {
           inters.push({ ...fait(p), categorie: `point de ${k} qui fait aussi partie de ${code} (intersection)`, inter: true, canal: k });
         });
       }
-      return [...base, ...inters];
+      return [...base, ...inters, ...hors];
     }
     if (!this.proposes) { try { this.proposes = await Store.readJSON(this.CHEMIN_PROPOSES); } catch (e) { return []; } }
-    return ((this.proposes.canaux || {})[code] || []).map(x => ({ ...x, saignee: [], repli: true })).filter(x => this.pointAdmis(x.point, code));
+    return [...((this.proposes.canaux || {})[code] || []).map(x => ({ ...x, saignee: [], repli: true })).filter(x => this.pointAdmis(x.point, code)), ...(await this.horsMeridienDe(code))];
   },
   // 🩸 à côté des points de la liste qui ont des indications en saignée dans la base
   async marquerSaignees(z) {
@@ -1064,7 +1078,7 @@ const Circuits = {
       const db = await this.dbCanal(code);
       if (!db.length) continue;
       carte.querySelectorAll(".circ-pts-liste li").forEach(li => {
-        const nom = this.cleP(li.querySelector("strong").childNodes[0].textContent), p = db.find(x => this.cleP(x.point) === nom);
+        const nom = this.cleP(li.querySelector("strong").childNodes[0].textContent), p = db.find(x => this.cleP(x.point) === nom) || this.extraParNom(nom);
         const s = p ? this.saigneeDe(p) : [];
         if (s.length && !li.querySelector(".circ-sai")) li.insertAdjacentHTML("beforeend", ` <details class="circ-sai"><summary title="Indications en saignée de ta base">🩸 saignée</summary>${s.map(x => `<p>${escapeHtml(sansHanzi(x.texte)).slice(0, 400)} <span class="muted">(${escapeHtml(x.lib)})</span></p>`).join("")}</details>`);
       });
@@ -1082,10 +1096,11 @@ const Circuits = {
     const INFO = `<button type="button" class="circ-info" aria-expanded="false" title="Afficher ou masquer les actions de ce point" aria-label="Afficher ou masquer les actions de ce point">ⓘ</button>`;
     const ligne = (x, i) => `<li><strong>${this.pointHtml(x.point)}</strong>${x.canal && code !== x.canal ? ` <span class="sx-code" title="Canal du point">${escapeHtml(x.canal)}</span>` : ""} <span class="muted">${escapeHtml(x.categorie || "")}</span>${x.action ? " " + INFO : ""} <button type="button" class="edit-toggle-btn" data-i="${i}" title="Ajouter à la liste" aria-label="Ajouter à la liste">+</button> <button type="button" class="edit-toggle-btn" data-reseau="${escapeHtml(JSON.stringify({ point: x.point, canal: x.canal || code, raison: x.action || "", source: "proposition", circuit: c.id }))}" title="Choisir ce point pour le réseau de la patiente" aria-label="Choisir ce point pour le réseau de la patiente">✓</button>${x.action ? ` <span class="circ-act">${escapeHtml(sansHanzi(x.action))}</span>` : ""}` +
       (x.saignee.length ? `<details class="circ-sai"><summary>🩸 saignée</summary>${x.saignee.map(s => `<p>${escapeHtml(sansHanzi(s.texte)).slice(0, 400)} <span class="muted">(${escapeHtml(s.lib)})</span></p>`).join("")}</details>` : "") + `</li>`;
-    const indexes = l.map((x, i) => ({ x, i })), normaux = indexes.filter(o => !o.x.inter), inters = indexes.filter(o => o.x.inter);
+    const indexes = l.map((x, i) => ({ x, i })), normaux = indexes.filter(o => !o.x.inter && !o.x.horsMeridien), inters = indexes.filter(o => o.x.inter), hors = indexes.filter(o => o.x.horsMeridien);
     zone.innerHTML = (repli ? `<p class="muted circ-pts-avert">Base de points indisponible : propositions par catégorie classique, actions à valider (elles ne viennent pas de tes cours).</p>` : "") +
       (normaux.length ? `<ul class="circ-pts-prop">${normaux.map(o => ligne(o.x, o.i)).join("")}</ul>` : "") +
-      (inters.length ? `<details class="circ-inter"><summary>Points d'intersection (${inters.length}) : ils font partie de tous les canaux qu'ils croisent</summary><ul class="circ-pts-prop">${inters.map(o => ligne(o.x, o.i)).join("")}</ul></details>` : "");
+      (inters.length ? `<details class="circ-inter"><summary>Points d'intersection (${inters.length}) : ils font partie de tous les canaux qu'ils croisent</summary><ul class="circ-pts-prop">${inters.map(o => ligne(o.x, o.i)).join("")}</ul></details>` : "") +
+      (hors.length ? `<details class="circ-inter" open><summary>Points hors méridien (${hors.length}) : le cours les rattache à ce canal</summary><ul class="circ-pts-prop">${hors.map(o => ligne(o.x, o.i)).join("")}</ul></details>` : "");
     this.annoterCroisements(zone);
     this.brancherInfos(zone);
     if (this.actionsVisibles()[code]) zone.classList.add("actions-visibles");
@@ -1127,7 +1142,7 @@ const Circuits = {
     const action = d => sansHanzi(String((d.actions || [])[0] || (d.indications_contemporaines || [])[0] || "")).replace(/^[➢•\-\s]+/, "");
     const bt = ({ e, cs }) => {
       const d = e.data, act = action(d);
-      return `<li class="circ-tung-ligne"><button type="button" class="edit-toggle-btn" data-pt-fiche="${escapeHtml(e.id)}" title="${escapeHtml(d.localisation || "Localisation non précisée")}">${escapeHtml(d.pinyin || e.id)}${d.nom_fr ? ` <span class="muted">(${escapeHtml(d.nom_fr)})</span>` : ""} <span class="muted">${cs.map(k => grille.has(k) ? `<strong>${escapeHtml(k)}</strong>` : escapeHtml(k)).join("+")}</span></button> <span class="circ-tung-action">${escapeHtml(act)}</span> <button type="button" class="circ-pt-choisir" data-reseau="${escapeHtml(JSON.stringify({ point: e.id, canal: cs.find(k => grille.has(k)) || cs[0] || "", raison: [d.pinyin, act].filter(Boolean).join(" : "), source: "point hors méridien" }))}" title="Choisir ce point pour le réseau de la patiente">✓</button></li>`;
+      return `<li class="circ-tung-ligne"><button type="button" class="edit-toggle-btn" data-pt-fiche="${escapeHtml(e.id)}" title="${escapeHtml(d.localisation || "Localisation non précisée")}">${escapeHtml(d.pinyin || e.id)}${d.nom_fr ? ` <span class="muted">(${escapeHtml(d.nom_fr)})</span>` : ""} <span class="muted">${cs.map(k => grille.has(k) ? `<strong>${escapeHtml(k)}</strong>` : escapeHtml(k)).join("+")}</span></button> <span class="circ-tung-action">${escapeHtml(act)}</span> <button type="button" class="circ-pt-choisir" data-reseau="${escapeHtml(JSON.stringify({ point: d.pinyin || e.id, canal: cs.find(k => grille.has(k)) || cs[0] || "", raison: act, source: "point hors méridien" }))}" title="Choisir ce point pour le réseau de la patiente">✓</button></li>`;
     };
     el.innerHTML = ok.length ? `<p class="muted">Le cours leur donne au moins un canal du circuit (en gras). Survole un nom pour voir la localisation.</p><ul class="circ-tung-liste">${ok.map(bt).join("")}</ul>` : `<p class="muted">Aucun point hors méridien ne touche les canaux de ce circuit.</p>`;
   },

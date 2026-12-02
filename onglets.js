@@ -402,14 +402,15 @@ const Onglets = {
     const alias = { SI: "IG", LI: "GI", SP: "RT", UB: "V", BL: "V", KI: "RN", LU: "P", HT: "C", ST: "E", GB: "VB", LR: "F", LV: "F", CV: "RM", GV: "DM", PC: "EC", SJ: "TF" };
     const m = cle.match(/^([A-Z]+)(\d+)$/);
     const cherche = m ? (alias[m[1]] || m[1]) + m[2] : cle;
-    const entry = (Points.entries || []).find(e => norm(e.id) === cherche);
+    const entry = (Points.entries || []).find(e => norm(e.id) === cherche) ||
+      (Points.entries || []).find(e => e.canal === "EXTRA" && e.data.pinyin && norm(e.data.pinyin) === cle);      // point hors méridien désigné par son nom (« Yìn táng »)
     if (!entry) {
       // pas un point de canal : peut-être un point Tung écrit par son nom
       if (typeof Tung !== "undefined") return Tung.ensureLoaded().then(() => { const f = Tung.parNom(texte); if (f) return this.ouvrirTung(f.id, opt); if (!opt.differe) alert("Point " + texte + " : pas de fiche dans ta base de points."); }).catch(() => { if (!opt.differe) alert("Point " + texte + " : pas de fiche dans ta base de points."); });
       if (!opt.differe) alert("Point " + texte + " : pas de fiche dans ta base de points.");
       return;
     }
-    return this.ouvrir("pt:" + norm(entry.id), entry.id + (entry.data.pinyin ? " " + entry.data.pinyin : ""), "📍", async (zone, recharger) => {
+    return this.ouvrir("pt:" + norm(entry.id), entry.canal === "EXTRA" && entry.data.pinyin ? entry.data.pinyin : entry.id + (entry.data.pinyin ? " " + entry.data.pinyin : ""), "📍", async (zone, recharger) => {
       zone.innerHTML = Points.htmlDetail(entry);
       Store.hydrateImages(zone);
       addEditControls(zone, "reference/points_canaux/" + entry.canal + ".json", entry.data, { arrayItem: true, matchField: "point", matchValue: entry.id, champsPossibles: Points.champsPossibles, editorFn: openPointEditor, onSaved: async () => { await recharger(); } });
