@@ -1783,3 +1783,12 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
 /* Commentaire du cours rattaché à une ligne d'un tableau de canal */
 .syn-comm { margin-top: 0.4rem; padding: 0.3rem 0.5rem; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); font-size: 0.85rem; line-height: 1.4; }
 .syn-comm-t { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-right: 0.3rem; }
+
+/* Théorie > Sù Wèn 74 */
+.sw74-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.sw74-table th, .sw74-table td { border: 1px solid var(--line); padding: 0.35rem 0.5rem; vertical-align: top; text-align: left; }
+.sw74-table th { background: var(--panel); }
+.sw74-n { font-weight: 700; text-align: center; }
+.sw74-attr { font-weight: 700; white-space: nowrap; }
+.sw74-ref { white-space: nowrap; color: var(--muted, inherit); font-size: 0.78rem; }
+.sw74-comm { margin: 0 0 0.3rem; }

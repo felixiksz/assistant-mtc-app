@@ -209,7 +209,7 @@ Store.init();
    Les onglets dont les données sont absentes (introuvables dans le dépôt) sont retirés, au lieu d'afficher des erreurs. Une erreur autre qu'« introuvable »
    (réseau, jeton refusé) ne retire rien. */
 window.addEventListener("load", async () => {          // après l'exécution de tous les scripts (tung.js attend le bouton de l'onglet Tung)
-  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json" };
+  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json", "su-wen-74": "notes_livres/su_wen_74.json" };
   for (const [onglet, chemin] of Object.entries(sondes)) {
     if (await Store.existe(chemin) === false) document.querySelectorAll(`.tab-btn[data-tab="${onglet}"]`).forEach(b => b.remove());
   }
@@ -6834,3 +6834,29 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => { /* pas de contexte sécurisé (http non-localhost) — dégrade silencieusement */ });
   });
 }
+
+/* ============================= Théorie > Sù Wèn 74 : les dix-neuf mécanismes pathologiques =============================
+   Notes privées (résumés en anglais d'une traduction et de ses notes de bas de page) : data/notes_livres/su_wen_74.json, jamais copié dans la base partagée. */
+const SuWen74 = {
+  data: null,
+  async load() {
+    const el = document.getElementById("sw74-detail");
+    try { this.data = await Store.readJSON("notes_livres/su_wen_74.json"); }
+    catch (e) { el.innerHTML = `<p class="muted">Notes indisponibles (${escapeHtml(e.message)}).</p>`; return; }
+    this.render();
+  },
+  commentaires(liste) {
+    return (liste || []).map(c => `<div class="sw74-comm"><strong>${escapeHtml(c.auteur)}</strong> : ${escapeHtml(c.resume)}</div>`).join("");
+  },
+  render() {
+    const d = this.data, el = document.getElementById("sw74-detail");
+    const lignes = d.enonces.map(e => `<tr data-n="${e.n}"><td class="sw74-n">${e.n}</td><td>${escapeHtml(e.signes)}</td><td class="sw74-attr">${escapeHtml(e.attribue)}</td>` +
+      `<td>${this.commentaires(e.commentaires)}</td><td class="sw74-ref">p. ${escapeHtml(e.page)}<br>note ${e.note_n}</td></tr>`).join("");
+    const intro = d.introduction ? `<section><h3>Introduction (note ${d.introduction.note_n})</h3><p>${escapeHtml(d.introduction.resume)}</p>${this.commentaires(d.introduction.commentaires)}<p class="muted">p. ${escapeHtml(d.introduction.page)}</p></section>` : "";
+    const concl = d.conclusion ? `<section><h3>Conclusion (note ${d.conclusion.note_n})</h3><p>${escapeHtml(d.conclusion.resume)}</p>${this.commentaires(d.conclusion.commentaires)}<p class="muted">p. ${escapeHtml(d.conclusion.page)}</p></section>` : "";
+    el.innerHTML = `<h2>${escapeHtml(d.titre)}</h2><p class="muted">Source : ${escapeHtml(d.source.livre)} ; pages PDF ${escapeHtml(d.source.pages_pdf)} (pages du livre ${escapeHtml(d.source.pages_livre)}).</p>` +
+      `<p class="muted">${escapeHtml(d.note)}</p>${intro}` +
+      `<section><table class="sw74-table"><thead><tr><th>N°</th><th>Signs</th><th>Belongs to</th><th>What the commentators say</th><th>Livre</th></tr></thead><tbody>${lignes}</tbody></table></section>${concl}`;
+  }
+};
+SuWen74.load();
