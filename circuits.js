@@ -1114,7 +1114,7 @@ const Circuits = {
       (r.collectifs.length ? `<p class="muted">Points qui agissent sur un ensemble de canaux à la fois (ici, les six fu) : à juger selon l'équilibre voulu, car ils touchent aussi les canaux absents du circuit.</p><div class="circ-synd-liste">${r.collectifs.map(f => `<button type="button" class="edit-toggle-btn" data-tung-fiche="${escapeHtml(f.id)}" title="${escapeHtml(Tung.localisation(f) || "Voir la fiche et le schéma")}">${escapeHtml(f.nom)}${(f.numeros || []).length ? " " + escapeHtml(f.numeros.join("/")) : ""}</button>`).join(" ")}</div>` : "");
   },
 
-  // points hors méridien (fiches « EXTRA », avec le canal que le cours leur donne) : ceux dont les canaux sont dans le circuit s'y ajoutent sans le déséquilibrer
+  // points hors méridien (fiches « EXTRA », avec le ou les canaux que le cours leur donne) : tous ceux dont au moins un canal est dans le circuit
   async pointsHorsMeridien(c) {
     const el = document.getElementById("circ-extra");
     if (!el) return;
@@ -1122,15 +1122,14 @@ const Circuits = {
     const grille = new Set(c.grille || []);
     const codes = s => String(s || "").split(/[\/,+]/).map(x => x.trim()).filter(Boolean);
     const tous = (Points.entries || []).filter(e => e.canal === "EXTRA").map(e => ({ e, cs: codes(e.data.canal_indicatif) })).filter(x => x.cs.length);
-    const ok = tous.filter(x => x.cs.every(k => grille.has(k)));
-    const partiels = tous.filter(x => !ok.includes(x) && x.cs.some(k => grille.has(k)));
+    // un point est possible dès qu'un de ses canaux est dans le circuit (il n'a pas besoin de les avoir tous)
+    const ok = tous.filter(x => x.cs.some(k => grille.has(k)));
     const action = d => sansHanzi(String((d.actions || [])[0] || (d.indications_contemporaines || [])[0] || "")).replace(/^[➢•\-\s]+/, "");
     const bt = ({ e, cs }) => {
       const d = e.data, act = action(d);
-      return `<li class="circ-tung-ligne"><button type="button" class="edit-toggle-btn" data-pt-fiche="${escapeHtml(e.id)}" title="${escapeHtml(d.localisation || "Localisation non précisée")}">${escapeHtml(d.pinyin || e.id)}${d.nom_fr ? ` <span class="muted">(${escapeHtml(d.nom_fr)})</span>` : ""} <span class="muted">${escapeHtml(cs.join("+"))}</span></button> <span class="circ-tung-action">${escapeHtml(act)}</span> <button type="button" class="circ-pt-choisir" data-reseau="${escapeHtml(JSON.stringify({ point: e.id, canal: cs[0] || "", raison: [d.pinyin, act].filter(Boolean).join(" : "), source: "point hors méridien" }))}" title="Choisir ce point pour le réseau de la patiente">✓</button></li>`;
+      return `<li class="circ-tung-ligne"><button type="button" class="edit-toggle-btn" data-pt-fiche="${escapeHtml(e.id)}" title="${escapeHtml(d.localisation || "Localisation non précisée")}">${escapeHtml(d.pinyin || e.id)}${d.nom_fr ? ` <span class="muted">(${escapeHtml(d.nom_fr)})</span>` : ""} <span class="muted">${cs.map(k => grille.has(k) ? `<strong>${escapeHtml(k)}</strong>` : escapeHtml(k)).join("+")}</span></button> <span class="circ-tung-action">${escapeHtml(act)}</span> <button type="button" class="circ-pt-choisir" data-reseau="${escapeHtml(JSON.stringify({ point: e.id, canal: cs.find(k => grille.has(k)) || cs[0] || "", raison: [d.pinyin, act].filter(Boolean).join(" : "), source: "point hors méridien" }))}" title="Choisir ce point pour le réseau de la patiente">✓</button></li>`;
     };
-    el.innerHTML = (ok.length ? `<p class="muted">Le cours leur donne des canaux qui sont tous dans le circuit : ils s'y ajoutent sans le déséquilibrer. Survole un nom pour voir la localisation.</p><ul class="circ-tung-liste">${ok.map(bt).join("")}</ul>` : `<p class="muted">Aucun point hors méridien dont tous les canaux soient dans ce circuit.</p>`) +
-      (partiels.length ? `<details class="circ-extra-plus"><summary>${partiels.length} point(s) qui touchent aussi des canaux hors du circuit</summary><p class="muted">À juger selon l'équilibre voulu : leurs autres canaux ne sont pas dans le circuit.</p><ul class="circ-tung-liste">${partiels.map(bt).join("")}</ul></details>` : "");
+    el.innerHTML = ok.length ? `<p class="muted">Le cours leur donne au moins un canal du circuit (en gras). Survole un nom pour voir la localisation.</p><ul class="circ-tung-liste">${ok.map(bt).join("")}</ul>` : `<p class="muted">Aucun point hors méridien ne touche les canaux de ce circuit.</p>`;
   },
 
   // graphe de comparaison (même principe que l'arbre des modifications d'une formule) : à gauche les tableaux et les ajouts,
