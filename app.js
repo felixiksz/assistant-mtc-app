@@ -6836,7 +6836,7 @@ if ("serviceWorker" in navigator) {
 }
 
 /* ============================= Théorie > Sù Wèn 74 : les dix-neuf mécanismes pathologiques =============================
-   Notes privées (résumés en anglais d'une traduction et de ses notes de bas de page) : data/notes_livres/su_wen_74.json, jamais copié dans la base partagée. */
+   Notes privées (résumés en français d'une traduction anglaise et de ses notes de bas de page) : data/notes_livres/su_wen_74.json, jamais copié dans la base partagée. */
 const SuWen74 = {
   data: null,
   async load() {
@@ -6856,7 +6856,7 @@ const SuWen74 = {
     const concl = d.conclusion ? `<section><h3>Conclusion (note ${d.conclusion.note_n})</h3><p>${escapeHtml(d.conclusion.resume)}</p>${this.commentaires(d.conclusion.commentaires)}<p class="muted">p. ${escapeHtml(d.conclusion.page)}</p></section>` : "";
     el.innerHTML = `<h2>${escapeHtml(d.titre)}</h2><p class="muted">Source : ${escapeHtml(d.source.livre)} ; pages PDF ${escapeHtml(d.source.pages_pdf)} (pages du livre ${escapeHtml(d.source.pages_livre)}).</p>` +
       `<p class="muted">${escapeHtml(d.note)}</p>${intro}` +
-      `<section><table class="sw74-table"><thead><tr><th>N°</th><th>Signs</th><th>Belongs to</th><th>What the commentators say</th><th>Livre</th></tr></thead><tbody>${lignes}</tbody></table></section>${concl}`;
+      `<section><table class="sw74-table"><thead><tr><th>N°</th><th>Signes</th><th>Relève de</th><th>Ce qu'en disent les commentateurs</th><th>Livre</th></tr></thead><tbody>${lignes}</tbody></table></section>${concl}`;
   }
 };
 SuWen74.load();

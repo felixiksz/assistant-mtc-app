@@ -1801,7 +1801,7 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
   .formule-detail .sw74-table td:nth-child(1)::after { content: "."; }
   .formule-detail .sw74-table td:nth-child(2) { flex: 1 1 0; min-width: 0; font-weight: 700; }
   .formule-detail .sw74-table td:nth-child(3), .formule-detail .sw74-table td:nth-child(4), .formule-detail .sw74-table td:nth-child(5) { flex: 0 0 100%; }
-  .formule-detail .sw74-table td:nth-child(3)::before { content: "Belongs to: "; font-weight: 400; }
+  .formule-detail .sw74-table td:nth-child(3)::before { content: "Relève de : "; font-weight: 400; }
 }
 
 /* Théorie > fiches de notes en tableaux (Pouls selon les classiques) */
