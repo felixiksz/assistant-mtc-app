@@ -223,7 +223,8 @@ const CarnetCircuits = {
     const pt = p => { const rem = C.commentairesDe(p).join(" ; "); return `<span class="pt">${this.h(C.clePoint(p) || p)}</span>` + (rem ? `<small class="rem">(${this.h(rem)})</small>` : ""); };
     const ordre = pts => [...c.grille, ...Object.keys(pts).filter(k => !c.grille.includes(k))].filter(k => (pts[k] || []).length);
     const TP = ['<table class="tp">', "</table>"], teteTP = `<tr><th>Pour…</th><th>Points</th></tr>`;
-    const carte = (ind, pts, note, tag) => {
+    const carte = (ind, ptsSaisis, note, tag) => {
+      const pts = C.ranger(c, ptsSaisis);
       const ajc = (c.ajouts || []).filter(x => (x.canaux || []).some(kc => (pts[kc] || []).length)).map(x => ({ canaux: x.canaux, ensemble: x.ensemble }));
       const dessines = new Set([...c.grille, ...C.AXE, ...ajc.flatMap(x => x.canaux)]);
       const hors = Object.keys(pts).filter(kc => !dessines.has(kc) && (pts[kc] || []).length);
@@ -545,6 +546,7 @@ const CarnetCircuits = {
     try {
       this.lireOptions();
       await Circuits.ensureLoaded();
+      try { await Circuits.chargerInter(); } catch (e) { /* sans les intersections : points laissés à leur canal */ }
       try { await Tung.ensureLoaded(); } catch (e) { /* le carnet se fait sans les points Tung */ }
       this._parCircuit = null; try { this._parCircuit = await Circuits.syndromesParCircuit(); } catch (e) { /* sans les syndromes déduits */ }
       try { if (doc.fonts && doc.fonts.ready) await Promise.race([doc.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* police de secours */ }

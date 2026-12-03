@@ -113,7 +113,7 @@ const Circuits = {
 
   dessin(c, o = {}) {
     const taille = o.taille || 120, fig = this.LIENS[c.figure] ? c.figure : 3;
-    const pos = this.POSITIONS, g = c.grille || [], pts = o.points || null, E = o.gros ? 1.3 : 1, marge = o.gros ? 6 : 0;      // gros : noms de points plus grands (fenêtre de consultation)
+    const pos = this.POSITIONS, g = c.grille || [], pts = o.points ? this.ranger(c, o.points) : null, E = o.gros ? 1.3 : 1, marge = o.gros ? 6 : 0;      // gros : noms de points plus grands (fenêtre de consultation)
     const rayon = pts ? 24 : 16;
     const police = `font-family="var(--font-body, sans-serif)"`;
     const paires = (g.length === 4 && g.every(Boolean)) ? this.liensReels(g) : this.LIENS[fig].flatMap(t => this.PAIRES[t]);
@@ -132,7 +132,7 @@ const Circuits = {
       const hP = 11 * E, ec = 1.6, tot = aff.length * hP + Math.max(0, aff.length - 1) * ec, yin = this.polarite(code) === "yin", col = this.couleurCanal(code);
       const wB = code.length * 5 + 7, yB = y - tot / 2 - 11.5;
       // le nom d'un point de canal contient déjà le canal (TF5, Rt3…) : l'étiquette ne sert que pour des points qui ne le disent pas (points Tung)
-      const dit = aff.filter(t => !t.startsWith("+")).every(t => new RegExp("^" + this.cleP(code) + "\\d").test(this.cleP(t)));
+      const dit = aff.filter(t => !t.startsWith("+")).some(t => new RegExp("^" + this.cleP(code) + "\\d").test(this.cleP(t)));
       const badge = code && !dit ? `<rect x="${x - wB / 2}" y="${yB}" width="${wB}" height="9" rx="4.5" fill="${yin ? col : "var(--bg)"}" stroke="${col}" stroke-width="1.3"${ajout ? ` stroke-dasharray="2.4 1.6"` : ""}/><text x="${x}" y="${yB + 7}" text-anchor="middle" font-size="6.6" font-weight="700" ${police} fill="${this.texteRond(code)}">${escapeHtml(code)}</text>` : "";
       const y0 = y - tot / 2;
       const pil = aff.map((t, k) => {
@@ -727,6 +727,36 @@ const Circuits = {
   // niveaux (yīn yáng) -> [canal de main, canal de pied] : pour lire « les canaux du zù jué yīn et du zú shào yīn »
   NIVEAU_CANAL: { "tai yin": ["P", "Rt"], "shao yin": ["C", "Rn"], "jue yin": ["EC", "F"], "yang ming": ["GI", "E"], "tai yang": ["IG", "V"], "shao yang": ["TF", "VB"] },
   codeDuPoint(pt) { const k = this.cleP(this.pointBase(pt)).match(/^[A-Z]+/); return k ? ({ RT: "Rt", RN: "Rn" }[k[0]] || k[0]) : ""; },
+  // ---------- place d'un point d'intersection dans le schéma
+  // canaux de pied : numéros des points situés au-dessus et au-dessous de l'ombilic (les points à son niveau ne sont dans aucune des deux listes)
+  OMBILIC: { E: { haut: [[1, 24]], bas: [[26, 45]] }, Rt: { haut: [[16, 21]], bas: [[1, 14]] }, Rn: { haut: [[17, 27]], bas: [[1, 15]] },
+             VB: { haut: [[1, 25]], bas: [[27, 44]] }, F: { haut: [[13, 14]], bas: [[1, 12]] }, V: { haut: [[1, 22], [41, 51]], bas: [[24, 40], [53, 67]] } },
+  hauteurDe(point) {
+    const code = this.codeDuPoint(point), n = +(this.cleP(this.pointBase(point)).match(/\d+/) || [0])[0];
+    if (!n) return "";
+    if ((this.canaux.get(code) || {}).membre === "main") return "haut";
+    const z = this.OMBILIC[code], dans = l => l.some(([a, b]) => n >= a && n <= b);
+    return !z ? "" : dans(z.haut) ? "haut" : dans(z.bas) ? "bas" : "";
+  },
+  // un point d'un canal hors du circuit (ni dans les quatre, ni dans les ajouts possibles) qui croise un canal du circuit de même polarité, du bon côté
+  // de l'ombilic (au-dessus = canal de main, au-dessous = canal de pied), s'écrit à la place de ce canal : VB21 à côté de TF3. "" sinon.
+  placeDe(c, k, point) {
+    if (!this._interMap || c.grille.includes(k) || this.AXE.includes(k) || (c.ajouts || []).some(a => (a.canaux || []).includes(k))) return "";
+    const e = this._interMap.get(this.cleP(this.pointBase(point))), h = e && this.hauteurDe(point);
+    if (!h) return "";
+    const kk = this.canaux.get(k) || {};
+    return c.grille.find(g => { const x = this.canaux.get(g) || {}; return e.c.includes(g) && x.polarite === kk.polarite && x.membre === (h === "haut" ? "main" : "pied"); }) || "";
+  },
+  // points d'une association, chacun rangé sous le canal où il s'écrit (les points propres au canal restent en tête)
+  ranger(c, pts) {
+    const out = {}, deplaces = [];
+    Object.entries(pts).forEach(([k, v]) => (Array.isArray(v) ? v : String(v || "").split(/[,;]\s*/)).forEach(p => {
+      const place = this.placeDe(c, k, p);
+      if (place) deplaces.push([place, p]); else (out[k] = out[k] || []).push(p);
+    }));
+    deplaces.forEach(([k, p]) => (out[k] = out[k] || []).push(p));
+    return out;
+  },
   // pour chaque point : { v: vaisseaux, c: canaux } avec lesquels il est en intersection (jiāo huì) ; canaux et vaisseaux, c'est la même chose pour l'équilibre
   chargerInter() {
     if (!this._inter) {
@@ -759,6 +789,7 @@ const Circuits = {
             if (e.v.length || e.c.length) m.set(this.cleP(p.point), e);
           });
         }));
+        this._interMap = m;
         this._mouvPret = true;
         return m;
       })();

@@ -269,7 +269,8 @@ const Reseau = {
         return;
       }
       if (!k) return;
-      if (c.grille.includes(k)) (pts[k] = pts[k] || []).push(this.nomPoint(p.point));
+      const place = c.grille.includes(k) ? k : Circuits.placeDe(c, k, p.point);          // point d'intersection : à côté des points du canal croisé
+      if (place) (pts[place] = pts[place] || []).push(this.nomPoint(p.point));
       else (horsGrille[k] = horsGrille[k] || []).push(this.nomPoint(p.point));
     });
     const extras = Object.keys(horsGrille).filter(k => Circuits.canaux.has(k));
