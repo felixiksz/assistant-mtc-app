@@ -1816,3 +1816,16 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
   .formule-detail .notes-table td { display: block; border: 0; padding: 0.15rem 0; text-align: left; box-sizing: border-box; width: auto; }
   .formule-detail .notes-table td:not(:first-child)::before { content: attr(data-col) " : "; font-weight: 700; color: var(--muted); }
 }
+
+/* variantes : une substance par ligne */
+.var-substances { list-style: none; margin: 0.25rem 0 0.8rem; padding-left: 0; }
+.tcm-lignes .var-substances li { padding: 0.2rem 0; margin: 0; border-bottom: 1px dotted var(--line); }
+.tcm-lignes .var-substances li::before { content: none; }
+.var-titre { font-weight: 700; }
+/* « Esprit » d'une substance */
+.esp { cursor: help; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#esprit-bulle { position: fixed; z-index: 3000; box-sizing: border-box; width: max-content; max-width: min(26rem, calc(100vw - 12px)); overflow: auto;
+  background: var(--bg); color: var(--ink); border: 1.5px solid var(--ink); padding: 0.5rem 0.7rem; font-size: 0.85rem; line-height: 1.4; text-align: left; }
+#esprit-bulle[hidden] { display: none; }
+.esp-titre { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; margin-bottom: 0.25rem; }
+.esp-texte { white-space: pre-line; }

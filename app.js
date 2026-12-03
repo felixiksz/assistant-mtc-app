@@ -320,6 +320,27 @@ const SubstanceNature = {
       }).catch(() => { /* pas de doses de référence : l'interface dit « dose à définir » */ });
     }
     await this._promesseDoses;
+    if (!this._promesseEsprit) {
+      this._promesseEsprit = Store.readJSON("reference/esprit/esprit.json").then(d => { this.espritParId = new Map(Object.entries(d.substances)); })
+        .catch(() => { /* pas de synthèses : les noms restent sans info-bulle */ });
+    }
+    await this._promesseEsprit;
+  },
+
+  // « Esprit » du jeu Connections MTC : synthèse de la substance, affichée au survol (ou au toucher) de son nom
+  espritParId: new Map(), _promesseEsprit: null,
+  esprit(c) {
+    const r = this.trouver(c), texte = r && this.espritParId.get(r.s.id);
+    return texte ? { id: r.s.id, pinyin: r.s.pinyin, texte, base: r.alias } : null;
+  },
+  nom(c, html) {
+    const e = this.esprit(c);
+    return e ? `<span class="esp" tabindex="0" title="" data-esprit="${escapeHtml(e.id)}"${e.base ? ' data-base="1"' : ""}>${html}</span>` : html;
+  },
+  // texte libre d'ajout ou de retrait (« Jié Gěng 3 g », « A ou B ») : chaque nom reconnu reçoit son Esprit, le texte reste tel quel
+  nomTexte(t) {
+    return String(t).split(/(\s+ou\s+|\s*,\s*|\s+et\s+)/).map((x, i) => i % 2 ? escapeHtml(x)
+      : this.nom({ substance_pinyin: x.replace(/\s*\(?\d.*$/, "") }, escapeHtml(x))).join("");
   },
 
   // doses de référence (champ « posologie » du jeu Connections MTC)
@@ -465,7 +486,7 @@ const CarteMentale = {
   },
   // composition de la carte d'une variation (avec doses)
   tableauIngredients(c) {
-    return `<table><thead><tr><th>Plante</th><th>Fonction</th><th>Dose</th></tr></thead><tbody>${c.ingredients.map(l => `<tr><td>${escapeHtml(l.nom.replace(/[\u4e00-\u9fff]/g, "").replace(/\(\s*\)/g, "").replace(/\s+/g, " ").trim())}</td><td>${escapeHtml(l.fonction)}</td><td>${escapeHtml(l.dose)}</td></tr>`).join("")}</tbody></table>`;
+    return `<table><thead><tr><th>Plante</th><th>Fonction</th><th>Dose</th></tr></thead><tbody>${c.ingredients.map(l => `<tr><td>${SubstanceNature.nom({ substance_pinyin: l.nom.replace(/[\u4e00-\u9fff]/g, ""), hanzi: l.hanzi }, escapeHtml(l.nom.replace(/[\u4e00-\u9fff]/g, "").replace(/\(\s*\)/g, "").replace(/\s+/g, " ").trim()))}</td><td>${escapeHtml(l.fonction)}</td><td>${escapeHtml(l.dose)}</td></tr>`).join("")}</tbody></table>`;
   },
   // modifications de la carte, au format du module des modifications (pour le Proposer et l'arbre)
   modifications(id) {
@@ -516,7 +537,7 @@ const ModifArbre = {
       (m.renforcer ? `<div class="pm-principe">à renforcer : ${escapeHtml(m.renforcer)}</div>` : "") + `</div>`).join("");
     const noeud = ([c, x]) => {
       const fake = { substance_pinyin: x.nom }, ajout = x.sens === "+";
-      return `<div class="pm-sub ${ajout ? "pm-ajout" : "pm-retrait"}" data-id="s${c}" data-cle="${c}">${Animaux.marque(x.nom)}<span class="pm-sens">${ajout ? "+ ajouter" : "− retirer"}</span> <strong>${escapeHtml(x.nom)}</strong> ${SubstanceNature.pastille(fake)} ${SubstanceNature.pastilleDose(fake)}</div>`;
+      return `<div class="pm-sub ${ajout ? "pm-ajout" : "pm-retrait"}" data-id="s${c}" data-cle="${c}">${Animaux.marque(x.nom)}<span class="pm-sens">${ajout ? "+ ajouter" : "− retirer"}</span> <strong>${SubstanceNature.nom(fake, escapeHtml(x.nom))}</strong> ${SubstanceNature.pastille(fake)} ${SubstanceNature.pastilleDose(fake)}</div>`;
     };
     const ajoutes = [...subs.entries()].filter(([c, x]) => x.sens === "+"), retires = [...subs.entries()].filter(([c, x]) => x.sens === "-");
     const droite = (ajoutes.length ? `<div class="pm-groupe">On ajoute</div>${ajoutes.map(noeud).join("")}` : "") + (retires.length ? `<div class="pm-groupe">On retire</div>${retires.map(noeud).join("")}` : "");
@@ -792,8 +813,8 @@ const Formules = {
   renderVariation(v, parent, fp) {
     const lignes = ((v.non_detaillee && !v.ajouts.length && !v.retraits.length) || v.composition_deduite === false) ? [] : this.compositionVariation(v, fp);
     const base = v.base !== v.parent && this.varParId.get(v.base) ? this.varParId.get(v.base) : null;
-    const chips = [...v.ajouts.map(a => `<span class="pf-chip pf-moi">+ ${escapeHtml(a)}</span>`), ...v.retraits.map(a => `<span class="pf-chip pf-autre">− ${escapeHtml(a)}</span>`)].join(" ");
-    const tableau = lignes.length ? `<table><thead><tr><th>Substance</th><th>Dose</th><th>Nature</th><th>Fonction</th><th>Écart</th></tr></thead><tbody>${lignes.map(l => `<tr class="${l.statut === "retire" ? "prop-sorti" : ""}"><td>${Animaux.marque(l.c.substance_pinyin)}${escapeHtml(String(l.c.substance_pinyin || "").replace(/\(.*?\)/g, "").trim())}</td><td>${escapeHtml(l.c.dose || "")}</td><td>${SubstanceNature.pastille(l.c)}</td><td>${CarteMentale.celluleFonction(v.parent, l.c)}</td><td>${l.statut === "ajoute" ? "ajoutée" : l.statut === "retire" ? "retirée" : ""}</td></tr>`).join("")}</tbody></table>` : "";
+    const chips = [...v.ajouts.map(a => `<span class="pf-chip pf-moi">+ ${SubstanceNature.nomTexte(a)}</span>`), ...v.retraits.map(a => `<span class="pf-chip pf-autre">− ${SubstanceNature.nomTexte(a)}</span>`)].join(" ");
+    const tableau = lignes.length ? `<table><thead><tr><th>Substance</th><th>Dose</th><th>Nature</th><th>Fonction</th><th>Écart</th></tr></thead><tbody>${lignes.map(l => `<tr class="${l.statut === "retire" ? "prop-sorti" : ""}"><td>${Animaux.marque(l.c.substance_pinyin)}${SubstanceNature.nom(l.c, escapeHtml(String(l.c.substance_pinyin || "").replace(/\(.*?\)/g, "").trim()))}</td><td>${escapeHtml(l.c.dose || "")}</td><td>${SubstanceNature.pastille(l.c)}</td><td>${CarteMentale.celluleFonction(v.parent, l.c)}</td><td>${l.statut === "ajoute" ? "ajoutée" : l.statut === "retire" ? "retirée" : ""}</td></tr>`).join("")}</tbody></table>` : "";
     const carteVar = CarteMentale.carte(v.id, true);
     const an = Animaux.depuisLignes(lignes.length ? lignes.filter(l => l.statut !== "retire").map(l => l.c) : (v.non_detaillee && !v.ajouts.length ? [] : fp.composition), v.ajouts, fp.mode_de_preparation_posologie, v.nom);
     return `<h2>${escapeHtml(v.nom)} ${v.hanzi ? `<span class="hanzi">${escapeHtml(v.hanzi)}</span>` : ""}</h2>
@@ -815,7 +836,7 @@ const Formules = {
 
   renderFormule(f) {
     const comp = (f.composition || []).map(c =>
-      `<tr${Animaux.trouver(c.substance_pinyin) ? ' class="an-ligne"' : ""}><td>${Animaux.marque(c.substance_pinyin)}${escapeHtml(c.substance_pinyin || "")}</td><td>${CarteMentale.celluleFonction(f.id, c)}</td><td>${escapeHtml(c.dose || "")}</td><td>${escapeHtml(c.role_hierarchique || "")}</td><td>${SubstanceNature.pastille(c)}</td><td>${SubstanceNature.celluleDose(c)}</td><td>${Sinolux.cellule(c)}</td></tr>`
+      `<tr${Animaux.trouver(c.substance_pinyin) ? ' class="an-ligne"' : ""}><td>${Animaux.marque(c.substance_pinyin)}${SubstanceNature.nom(c, escapeHtml(c.substance_pinyin || ""))}</td><td>${CarteMentale.celluleFonction(f.id, c)}</td><td>${escapeHtml(c.dose || "")}</td><td>${escapeHtml(c.role_hierarchique || "")}</td><td>${SubstanceNature.pastille(c)}</td><td>${SubstanceNature.celluleDose(c)}</td><td>${Sinolux.cellule(c)}</td></tr>`
     ).join("");
     const verif = (f.a_verifier && f.a_verifier.length)
       ? `<section><h3>À vérifier contre la source</h3>${f.a_verifier.map(v => `<span class="tag-verifier">⚠ ${escapeHtml(v)}</span>`).join("")}</section>`
@@ -1083,7 +1104,7 @@ const ProchesFormules = {
   memes: (a, b) => a.cles.some(k => b.cles.includes(k)),
   chip(c, classe, titre) {
     const nom = String(c.substance_pinyin || "").replace(/\(.*?\)/g, "").trim();
-    return `<span class="pf-chip ${classe}" title="${escapeHtml(titre || "")}">${escapeHtml(nom)}${c.dose ? ` <small>${escapeHtml(String(c.dose).split("(")[0].trim())}</small>` : ""} ${SubstanceNature.pastille(c)}</span>`;
+    return `<span class="pf-chip ${classe}" title="${escapeHtml(titre || "")}">${SubstanceNature.nom(c, escapeHtml(nom))}${c.dose ? ` <small>${escapeHtml(String(c.dose).split("(")[0].trim())}</small>` : ""} ${SubstanceNature.pastille(c)}</span>`;
   },
   premierNombre(d) { const m = String(d || "").match(/(\d+(?:[.,]\d+)?)/); return m ? parseFloat(m[1].replace(",", ".")) : null; },
 
@@ -1227,7 +1248,7 @@ const ProchesFormules = {
       (col.moi ? `<div class="muted">cette formule</div>` : `<div class="cmp-actions"><button type="button" class="edit-toggle-btn" data-pf-fiche="${escapeHtml(col.id)}">Fiche</button> <button type="button" class="cmp-add cmp-mini" data-pf-cmp="${escapeHtml(col.id)}" title="Ajouter au comparateur">⇄</button></div>`) + `</th>`).join("");
     const lignesSubs = subs.map(s => {
       const tous = s.cells.every(Boolean);
-      return `<tr class="cmp-sub-compo${tous ? " cmp-ligne-commune" : ""}"><th scope="row">${Animaux.marque(s.c.substance_pinyin)}${escapeHtml(nom(s.c))} ${SubstanceNature.pastille(s.c)}</th>` + s.cells.map((c, ci) => {
+      return `<tr class="cmp-sub-compo${tous ? " cmp-ligne-commune" : ""}"><th scope="row">${Animaux.marque(s.c.substance_pinyin)}${SubstanceNature.nom(s.c, escapeHtml(nom(s.c)))} ${SubstanceNature.pastille(s.c)}</th>` + s.cells.map((c, ci) => {
         if (!c) return "<td></td>";
         return `<td><span class="pf-pt" title="${escapeHtml("Dose : " + (c.dose || "?"))}"></span></td>`;
       }).join("") + `</tr>`;
@@ -1258,7 +1279,7 @@ const ProchesFormules = {
     const v = (Formules.variations || []).find(x => this.idCle(x.nom) === k || (x.alias || []).some(a => this.idCle(a) === k));
     if (v) {
       const parent = Formules.byId.get(v.parent);
-      const chips = [...v.ajouts.map(a => `<span class="pf-chip pf-autre">+ ${escapeHtml(a)}</span>`), ...v.retraits.map(a => `<span class="pf-chip pf-retire">− ${escapeHtml(a)}</span>`)].join(" ");
+      const chips = [...v.ajouts.map(a => `<span class="pf-chip pf-autre">+ ${SubstanceNature.nomTexte(a)}</span>`), ...v.retraits.map(a => `<span class="pf-chip pf-retire">− ${SubstanceNature.nomTexte(a)}</span>`)].join(" ");
       return `<article class="pf-carte pf-var">
       <header><strong>${escapeHtml(v.nom)}</strong>${v.hanzi ? ` <span class="hanzi">${escapeHtml(v.hanzi)}</span>` : ""}<div class="pf-meta">${v.type === "variation" ? "Variation" : escapeHtml(v.type)} de ${escapeHtml(parent ? parent.pinyin : v.parent)} · sa fiche est dans la liste des formules</div></header>
       ${chips ? `<div class="pf-ligne"><span class="pf-etiq">Ce qui change</span>${chips}</div>` : ""}
@@ -4999,7 +5020,7 @@ const Comparateur = {
     }));
     const lignesSubs = [...subs.values()].sort((a, b) => b.cells.filter(Boolean).length - a.cells.filter(Boolean).length || a.nom.localeCompare(b.nom, "fr")).map(s => {
       const commun = s.cells.every(Boolean);
-      return `<tr class="cmp-sub-compo${commun ? " cmp-ligne-commune" : ""}"><th scope="row">${Animaux.marque(s.nom)}${escapeHtml(s.nom)}</th>${s.cells.map(c => `<td class="${c ? (commun ? "cmp-commun-c" : "cmp-propre-c") : ""}">${c ? `${escapeHtml(c.dose || "")} <span class="muted">${escapeHtml((c.role_hierarchique || "").split(" ")[0])}</span> ${SubstanceNature.pastille(c)} ${SubstanceNature.marqueDose(c)}` :'<span class="muted">—</span>'}</td>`).join("")}</tr>`;
+      return `<tr class="cmp-sub-compo${commun ? " cmp-ligne-commune" : ""}"><th scope="row">${Animaux.marque(s.nom)}${SubstanceNature.nom({ substance_pinyin: s.nom }, escapeHtml(s.nom))}</th>${s.cells.map(c => `<td class="${c ? (commun ? "cmp-commun-c" : "cmp-propre-c") : ""}">${c ? `${escapeHtml(c.dose || "")} <span class="muted">${escapeHtml((c.role_hierarchique || "").split(" ")[0])}</span> ${SubstanceNature.pastille(c)} ${SubstanceNature.marqueDose(c)}` :'<span class="muted">—</span>'}</td>`).join("")}</tr>`;
     }).join("");
     const textes = (titre, fn) => `<tr><th scope="row">${titre}</th>${fiches.map(x => `<td>${escapeHtml(fn(x) || "") || '<span class="muted">—</span>'}</td>`).join("")}</tr>`;
     return `<div class="cmp-defile"><table class="cmp-table"><thead><tr><th></th>${entete}</tr></thead><tbody>` +
@@ -5219,7 +5240,7 @@ const Proposer = {
     if (r.lien) raisons.push(`<span class="prop-raison prop-lien">Citée dans la fiche du syndrome</span>`);
     if (r.cov >= 0.5) raisons.push(`<span class="prop-raison">Indication proche : ${escapeHtml(r.commun.join(", "))}</span>`);
     if (r.inter.length) raisons.push(`<span class="prop-raison">${r.inter.length} signe(s) en commun : ${escapeHtml(r.inter.slice(0, 6).map(label).join(", "))}${r.inter.length > 6 ? "…" : ""}</span>`);
-    const chips = [...v.ajouts.map(a => `<span class="prop-aj">${Animaux.marque(a)}+ ${escapeHtml(a)} ${SubstanceNature.pastille(this.substAjout(a))} ${SubstanceNature.pastilleDose(this.substAjout(a))}</span>`), ...v.retraits.map(a => `<span class="prop-ret">− ${escapeHtml(a)}</span>`)].join(" ");
+    const chips = [...v.ajouts.map(a => `<span class="prop-aj">${Animaux.marque(a)}+ ${SubstanceNature.nomTexte(a)} ${SubstanceNature.pastille(this.substAjout(a))} ${SubstanceNature.pastilleDose(this.substAjout(a))}</span>`), ...v.retraits.map(a => `<span class="prop-ret">− ${SubstanceNature.nomTexte(a)}</span>`)].join(" ");
     const lignes = (v.composition_deduite === false || (v.non_detaillee && !v.ajouts.length && !v.retraits.length)) ? null : Formules.compositionVariation(v, fiche);
     const an = Animaux.depuisLignes(lignes ? lignes.filter(l => l.statut !== "retire").map(l => l.c) : (v.non_detaillee && !v.ajouts.length ? [] : (fiche && fiche.composition) || []), v.ajouts, fiche && fiche.mode_de_preparation_posologie, v.nom);
     return `<article class="prop-formule prop-variation">
@@ -5255,8 +5276,8 @@ const Proposer = {
     const ligne = l => {
       const mod = l.mod, cle = `${f.id}|${l.k}`;
       const pourquoi = l.concom.length ? `Signe concomitant : ${l.concom.map(label).join(", ")}` : l.synd.length ? `Signe du syndrome non couvert par la formule : ${l.synd.map(label).join(", ")}` : "";
-      const ajouts = mod.ajouts.map(a => `<span class="prop-aj">${Animaux.marque(a)}+ ${escapeHtml(a)} ${SubstanceNature.pastille(this.substAjout(a))} ${SubstanceNature.pastilleDose(this.substAjout(a))}</span>`).join(" ");
-      const retraits = mod.retraits.map(a => `<span class="prop-ret">− ${escapeHtml(a)}</span>`).join(" ");
+      const ajouts = mod.ajouts.map(a => `<span class="prop-aj">${Animaux.marque(a)}+ ${SubstanceNature.nomTexte(a)} ${SubstanceNature.pastille(this.substAjout(a))} ${SubstanceNature.pastilleDose(this.substAjout(a))}</span>`).join(" ");
+      const retraits = mod.retraits.map(a => `<span class="prop-ret">− ${SubstanceNature.nomTexte(a)}</span>`).join(" ");
       return `<label class="prop-mod${l.rang ? " pert" : ""}"><input type="checkbox" data-mod="${escapeHtml(cle)}"${(this.choix[f.id] || new Set()).has(l.k) ? " checked" : ""}>` +
         `<span><strong>${escapeHtml(mod.condition || mod.texte.slice(0, 90))}</strong>${mod.source === "carte" ? ' <span class="pm-src">carte mentale</span>' : ""}${mod.principe && mod.condition ? ` <span class="muted">— ${escapeHtml(mod.principe)}</span>` : ""}` +
         `<br>${ajouts} ${retraits}${pourquoi ? `<br><span class="prop-pourquoi">${escapeHtml(pourquoi)}</span>` : ""}` +
@@ -5319,11 +5340,11 @@ const Proposer = {
     cochees.forEach(k => { const m = mods[k]; if (!m) return; m.retraits.forEach(r => retirees.add(SubstanceNature.cle(r.replace(/\(.*?\)/g, "")))); m.ajouts.forEach(a => { if (!ajoutees.includes(a)) ajoutees.push(a); }); });
     const base = (fiche.composition || []).map(c => {
       const sorti = retirees.has(SubstanceNature.cle(String(c.substance_pinyin).replace(/\(.*?\)/g, "")));
-      return `<li class="${sorti ? "prop-sorti" : ""}">${escapeHtml(String(c.substance_pinyin))} <span class="muted">${escapeHtml(c.dose || "")}</span> ${SubstanceNature.pastille(c)}${sorti ? " <em>(retirée)</em>" : ""}</li>`;
+      return `<li class="${sorti ? "prop-sorti" : ""}">${SubstanceNature.nom(c, escapeHtml(String(c.substance_pinyin)))} <span class="muted">${escapeHtml(c.dose || "")}</span> ${SubstanceNature.pastille(c)}${sorti ? " <em>(retirée)</em>" : ""}</li>`;
     }).join("");
     const plus = ajoutees.map(a => {
       const sub = this.substAjout(a), dose = SubstanceNature.pastilleDose(sub), dejaDose = /\d\s*g\b/i.test(a);
-      return `<li class="prop-ajoute">${Animaux.marque(a)}+ ${escapeHtml(a)} ${dose || (dejaDose ? "" : `<span class="muted">dose à définir</span>`)} ${SubstanceNature.pastille(sub)}</li>`;
+      return `<li class="prop-ajoute">${Animaux.marque(a)}+ ${SubstanceNature.nomTexte(a)} ${dose || (dejaDose ? "" : `<span class="muted">dose à définir</span>`)} ${SubstanceNature.pastille(sub)}</li>`;
     }).join("");
     el.innerHTML = `<h4 class="sec-sub">Formule modifiée (modifications cochées)</h4><ul class="prop-liste">${base}${plus}</ul><p class="muted">Dose des ajouts : fourchette de référence du jeu Connections MTC (la base des modifications ne donne pas de dose) ; * = texte complet dans l’info-bulle. À ajuster selon ta source et le patient.</p>`;
   }
@@ -5606,8 +5627,13 @@ function colorizePervers(s) {
 function tcmHighlightInline(str) {
   let s = colorizePervers(stripHanziGloss(str));
   s = s.replace(
-    new RegExp(`\\b([${TCM_LOWER_CHARS}]+(?:\\s[${TCM_LOWER_CHARS}]+){0,3})(\\s*\\([^()<>]{1,20}\\))?\\s+(\\d+(?:[.,]\\d+)?(?:\\s?-\\s?\\d+(?:[.,]\\d+)?)?\\s?g)\\b`, "g"),
+    new RegExp(`(?<![A-Za-z${TCM_TONE_CHARS}])([${TCM_LOWER_CHARS}]+(?:\\s[${TCM_LOWER_CHARS}]+){0,3})(\\s*\\([^()<>]{1,20}\\))?\\s+(\\d+(?:[.,]\\d+)?(?:\\s?-\\s?\\d+(?:[.,]\\d+)?)?\\s?g)\\b`, "g"),
     (m, sub, paren, dose) => `<span class="tcm-substance">${sub}</span>${paren ? `<span class="tcm-note">${paren}</span>` : ""} <span class="tcm-dose">${dose}</span>`
+  );
+  // même chose pour un nom en pinyin avec majuscules (« Dú Huó 9 g ») : au moins un accent de ton
+  s = s.replace(
+    new RegExp(`(?<![A-Za-z${TCM_TONE_CHARS}])([${TCM_UPPER_CHARS}][${TCM_TONE_CHARS}]*(?:\\s[${TCM_UPPER_CHARS}][${TCM_TONE_CHARS}]*){0,3})(\\s*\\([^()<>]{1,20}\\))?\\s+(\\d+(?:[.,]\\d+)?(?:\\s?-\\s?\\d+(?:[.,]\\d+)?)?\\s?g)\\b`, "g"),
+    (m, sub, paren, dose) => /[āáǎàēěīíǐìōóǒòūúǔǖǘǚǜ]/.test(sub) ? `<span class="tcm-substance">${sub}</span>${paren ? `<span class="tcm-note">${paren}</span>` : ""} <span class="tcm-dose">${dose}</span>` : m
   );
   s = s.replace(
     new RegExp(`\\b([${TCM_UPPER_CHARS}][${TCM_TONE_CHARS}]*(?:\\s[${TCM_UPPER_CHARS}][${TCM_TONE_CHARS}]*){0,5}\\s(?:${TCM_FORMULA_SUFFIXES}))\\b(\\s*[（(][^）)<>]{1,15}[）)])?`, "g"),
@@ -5658,7 +5684,7 @@ function formatFormuleField(str) {
   if (/(^|\n)- /.test(raw)) {
     // texte écrit ligne par ligne (« - » = une puce) : une ligne = un élément
     const lignes = raw.split("\n").map(l => l.trim()).filter(Boolean);
-    return `<ul class="tcm-list tcm-lignes">${lignes.map(l => `<li>${tcmHighlightInline(l.replace(/^-\s*/, ""))}</li>`).join("")}</ul>`;
+    return `<ul class="tcm-list tcm-lignes">${lignes.map(l => `<li>${formatLigneSubstances(l.replace(/^-\s*/, ""))}</li>`).join("")}</ul>`;
   }
   const segments = tcmSplitSentences(raw);
   if (segments.length <= 1) {
@@ -5673,6 +5699,24 @@ function formatFormuleField(str) {
     return `<li>${tcmHighlightInline(text)}</li>`;
   }).join("");
   return `<ul class="tcm-list">${items}</ul>`;
+}
+
+// « Titre : plante 9 g (fonction) ; plante 6 g (fonction) ; … » (variantes) : une substance par ligne.
+// Reçoit du texte déjà échappé ; les autres lignes sont rendues telles quelles.
+function formatLigneSubstances(texte) {
+  const parts = texte.split(" ; ");
+  if (parts.length < 3 || parts.filter(p => /\d\s*g\b/.test(p)).length < 3) return tcmHighlightInline(texte);
+  let titre = "";
+  const t = parts[0].match(/^(.*?)\s:\s(.*)$/);
+  if (t && !/\d\s*g\b/.test(t[1])) { titre = t[1]; parts[0] = t[2]; }
+  const ligne = p => {
+    const m = p.match(/^(\+\s*)?(.+?)((?:\s+\(?|\s*\()\d[\s\S]*)$/);
+    if (!m) return tcmHighlightInline(p);
+    const nom = stripHanziGloss(m[2]);
+    const suite = tcmHighlightInline(m[3]).replace(/\d+(?:[.,]\d+)?(?:\s?-\s?\d+(?:[.,]\d+)?)?\s?g\b/, d => `<span class="tcm-dose">${d}</span>`);
+    return `${m[1] || ""}<strong>${SubstanceNature.nom({ substance_pinyin: nom }, nom)}</strong>${suite}`;
+  };
+  return `${titre ? `<span class="var-titre">${tcmHighlightInline(titre)} :</span>` : ""}<ul class="var-substances">${parts.map(p => `<li>${ligne(p)}</li>`).join("")}</ul>`;
 }
 
 function formatTcmText(str) {
@@ -6877,3 +6921,47 @@ const PoulsClassiques = {
   }
 };
 PoulsClassiques.load();
+
+/* ===== Info-bulle « Esprit » d'une substance : au survol de son nom, au clavier ou au toucher ===== */
+const BulleEsprit = {
+  el: null, cible: null,
+  montrer(n) {
+    const texte = SubstanceNature.espritParId.get(n.dataset.esprit);
+    if (!texte) return;
+    if (!this.el) { this.el = document.createElement("div"); this.el.id = "esprit-bulle"; this.el.setAttribute("role", "tooltip"); document.body.appendChild(this.el); }
+    const s = n.dataset.base && SubstanceNature.data ? SubstanceNature.data.substances.find(x => x.id === n.dataset.esprit) : null;
+    this.el.innerHTML = `<div class="esp-titre">Esprit${s ? ` de ${escapeHtml(s.pinyin)} (substance de base)` : ""}</div><div class="esp-texte">${escapeHtml(texte)}</div>`;
+    this.el.hidden = false;
+    this.cible = n;
+    const r = n.getBoundingClientRect(), b = this.el.getBoundingClientRect(), L = document.documentElement.clientWidth, H = window.innerHeight;
+    const dessous = r.bottom + 6 + b.height <= H || r.top < H - r.bottom;
+    const haut = dessous ? r.bottom + 6 : Math.max(6, r.top - 6 - b.height);
+    this.el.style.left = Math.max(6, Math.min(r.left, L - b.width - 6)) + "px";
+    this.el.style.top = haut + "px";
+    this.el.style.maxHeight = Math.max(120, dessous ? H - haut - 6 : r.top - 12) + "px";
+  },
+  cacher() { if (this.el) this.el.hidden = true; this.cible = null; },
+  init() {
+    const de = e => e.target && e.target.closest ? e.target.closest("[data-esprit]") : null;
+    const tactile = () => window.matchMedia("(hover: none)").matches;
+    document.addEventListener("mouseover", e => { const n = de(e); if (n && !tactile() && n !== this.cible) this.montrer(n); });
+    document.addEventListener("mouseout", e => {
+      const n = de(e);
+      if (tactile() || (!n && !(this.el && this.el.contains(e.target)))) return;
+      const vers = e.relatedTarget;
+      if (vers && ((this.cible && this.cible.contains(vers)) || (this.el && this.el.contains(vers)))) return;
+      this.minuterie = setTimeout(() => { if (!this.el.matches(":hover") && !(this.cible && this.cible.matches(":hover"))) this.cacher(); }, 150);
+    });
+    document.addEventListener("focusin", e => { const n = de(e); if (n) this.montrer(n); });
+    document.addEventListener("focusout", e => { if (de(e)) this.cacher(); });
+    // au toucher : un appui sur le nom ouvre la bulle (sans cocher la case qui l'entoure), un appui ailleurs la ferme
+    document.addEventListener("click", e => {
+      const n = de(e);
+      if (n && tactile()) { e.preventDefault(); this.montrer(n); }
+      else if (!n && !(this.el && this.el.contains(e.target))) this.cacher();
+    }, true);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") this.cacher(); });
+    document.addEventListener("scroll", e => { if (this.el && !this.el.contains(e.target)) this.cacher(); }, true);
+  }
+};
+BulleEsprit.init();
