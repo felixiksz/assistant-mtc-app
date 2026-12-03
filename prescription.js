@@ -108,7 +108,7 @@ const ComparaisonCircuits = {
     const commun = L.length > 1 ? L[0].grille.filter(k => L.every(c => c.grille.includes(k))) : [];
     const reste = Circuits.liste.filter(c => !e.ids.includes(c.id));
     const maj = () => { if (changer) changer(); this.rendre(zone, e, changer); };
-    const liste2 = (t, l, n) => l && l.length ? `<h4>${t}</h4><ul>${l.slice(0, n).map(x => `<li>${escapeHtml(sansHanzi(x))}</li>`).join("")}${l.length > n ? `<li class="muted">… (+${l.length - n})</li>` : ""}</ul>` : "";
+    const liste2 = (t, l) => l && l.length ? `<h4>${t}</h4><ul>${l.map(x => `<li>${escapeHtml(sansHanzi(x))}</li>`).join("")}</ul>` : "";
     const colonne = c => {
       const seuls = c.grille.filter(k => !L.some(o => o !== c && o.grille.includes(k)));
       const ajouts = (c.ajouts || []).filter(a => (a.canaux || []).length).map(a => Circuits.ajoutLigne({ canaux: a.canaux, ensemble: a.ensemble, action: "", texte: "" }, c.grille));
@@ -116,7 +116,7 @@ const ComparaisonCircuits = {
         ${(c.mots_cles || []).length ? `<ul class="circ-motscles">${c.mots_cles.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul>` : ""}
         <div class="circ-sch-dessin">${Circuits.dessin(c, { taille: 170, etiquettes: true })}</div>
         ${L.length > 1 ? `<p class="cmpc-canaux">${c.grille.map(k => `<span class="${commun.includes(k) ? "commun" : "seul"}">${Circuits.pastilleCanal(k)}</span>`).join(" ")} <span class="muted">${seuls.length ? "seuls ici : " + seuls.join(", ") : ""}</span></p>` : ""}
-        ${liste2("Indications", c.indications, 6)}${liste2("Actions", c.actions, 6)}${ajouts.length ? `<h4>Ajouts possibles</h4><ul>${ajouts.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}</div>`;
+        ${liste2("Indications", c.indications)}${liste2("Actions", c.actions)}${ajouts.length ? `<h4>Ajouts possibles</h4><ul>${ajouts.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}</div>`;
     };
     zone.innerHTML = `<section class="cmpc"><h3>Comparaison de circuits</h3>
       <div class="cmpc-choix">${L.length < this.MAX ? `<select class="cc-plus" aria-label="Ajouter un circuit à la comparaison"><option value="">＋ Ajouter un circuit…</option>${reste.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(Circuits.nomCourt(c))} (${c.grille.join(" ")})</option>`).join("")}</select>` : `<span class="muted">${this.MAX} circuits au maximum.</span>`}</div>
