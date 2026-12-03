@@ -1549,7 +1549,7 @@ article.formule-detail, .vue-travail { border-radius: 12px !important; }
 /* le choix Formules / Circuits de Prescrire est remplacé par les onglets des fenêtres */
 #tab-proposer .prop-vues { display: none; }
 /* réseau : suggestions de points Tung */
-.reseau-sugg { list-style: none; margin: -0.3rem 0 0.6rem; padding: 0; }
+.reseau-sugg { list-style: none; margin: -0.3rem 0 0.6rem; padding: 0; max-height: min(24rem, 55vh); overflow-y: auto; overscroll-behavior: contain; }
 .reseau-sugg li { padding: 0.35rem 0.7rem; border: 1px solid var(--ink); border-top: 0; cursor: pointer; background: var(--panel); }
 .reseau-sugg li:first-child { border-top: 1px solid var(--ink); }
 .reseau-sugg li:hover { background: var(--accent-soft, var(--panel)); }

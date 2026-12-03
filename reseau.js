@@ -480,7 +480,9 @@ const Reseau = {
       ch.addEventListener("input", () => {
         const mots = dsNorm(ch.value.trim()).split(/\s+/).filter(Boolean);
         if (!mots.length) { ul.innerHTML = ""; return; }
-        const l = trouver(mots).slice(0, 8);
+        // tous les résultats (la liste défile) ; d'abord le titre qui est exactement le mot cherché (« L'Humidité »), puis ceux qui commencent par lui
+        const q0 = mots.join(" "), rang = x => { const n = dsNorm(x.titre).replace(/^(l['’]\s*|la |le |les )/, ""); return n === q0 ? 0 : n.startsWith(q0) ? 1 : 2; };
+        const l = trouver(mots).map((x, i) => ({ x, i, r: rang(x) })).sort((a, b) => a.r - b.r || a.i - b.i).map(o => o.x);
         ul.innerHTML = l.map((x, i) => `<li data-i="${i}"><strong>${escapeHtml(x.titre)}</strong> <span class="muted">${escapeHtml(x.sous || "")}</span></li>`).join("") || `<li class="muted">Aucun résultat.</li>`;
         ul.querySelectorAll("li[data-i]").forEach(li => li.addEventListener("click", () => ajouter(l[+li.dataset.i])));
       });
