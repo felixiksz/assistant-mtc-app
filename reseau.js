@@ -265,11 +265,13 @@ const Reseau = {
         if (!k || !Circuits.canaux.has(k)) { tung.push(p.point); return; }
         const court = p.point.replace(/\s+\d[\d./]*$/, "").trim() || p.point;
         libelles[Circuits.clePoint(p.point)] = court.length > 16 ? court.slice(0, 15) + "…" : court;
-        if (c.grille.includes(k)) (pts[k] = pts[k] || []).push(p.point); else (horsGrille[k] = horsGrille[k] || []).push(p.point);
+        const ou = c.grille.includes(k) ? k : Circuits.placeAjout(c, k);
+        if (ou) (pts[ou] = pts[ou] || []).push(p.point); else (horsGrille[k] = horsGrille[k] || []).push(p.point);
         return;
       }
       if (!k) return;
-      const place = c.grille.includes(k) ? k : Circuits.placeDe(c, k, p.point);          // point d'intersection : à côté des points du canal croisé
+      // point d'un canal ajouté : à la place que ce canal occupe ; point d'intersection : à côté des points du canal croisé
+      const place = c.grille.includes(k) ? k : Circuits.placeAjout(c, k) || Circuits.placeDe(c, k, p.point);
       if (place) (pts[place] = pts[place] || []).push(this.nomPoint(p.point));
       else (horsGrille[k] = horsGrille[k] || []).push(this.nomPoint(p.point));
     });

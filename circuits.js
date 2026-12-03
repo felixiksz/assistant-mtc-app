@@ -113,7 +113,16 @@ const Circuits = {
 
   dessin(c, o = {}) {
     const taille = o.taille || 120, fig = this.LIENS[c.figure] ? c.figure : 3;
-    const pos = this.POSITIONS, g = c.grille || [], pts = o.points ? this.ranger(c, o.points) : null, E = o.gros ? 1.3 : 1, marge = o.gros ? 6 : 0;      // gros : noms de points plus grands (fenêtre de consultation)
+    const g = c.grille || [], pts = o.points ? this.ranger(c, o.points) : null, E = o.gros ? 1.3 : 1, marge = o.gros ? 6 : 0;      // gros : noms de points plus grands (fenêtre de consultation)
+    // tous les points sont écrits : les rangées s'écartent (et le dessin s'allonge) selon la hauteur des piles
+    const nomsDe = code => [...new Set(((pts && pts[code]) || []).map(t => this.clePoint(t)).filter(Boolean))];
+    const sansNomDeCanal = (code, l) => !l.some(t => new RegExp("^" + this.cleP(code) + "\\d").test(this.cleP(t)));   // il faut alors une étiquette du canal
+    const demi = code => { const n = nomsDe(code).length; return n ? (n * 11 * E + (n - 1) * 1.6) / 2 : 0; };
+    const dessus = code => { const d = demi(code); return d ? d + (sansNomDeCanal(code, nomsDe(code)) ? 11.5 : 0) : 0; };
+    const yH = Math.max(30, dessus(g[0]) - marge + 1, dessus(g[1]) - marge + 1);
+    const yB = Math.max(yH + 60, ...[0, 1].map(i => yH + demi(g[i]) + dessus(g[i + 2]) + 5));
+    const bas = yB + Math.max(30, demi(g[2]) + 1 - marge, demi(g[3]) + 1 - marge);
+    const pos = this.POSITIONS.map(([x], i) => [x, i < 2 ? yH : yB]);
     const rayon = pts ? 24 : 16;
     const police = `font-family="var(--font-body, sans-serif)"`;
     const paires = (g.length === 4 && g.every(Boolean)) ? this.liensReels(g) : this.LIENS[fig].flatMap(t => this.PAIRES[t]);
@@ -124,21 +133,18 @@ const Circuits = {
       const fond = code ? (yin ? col : "var(--bg)") : (yin ? "var(--ink)" : "var(--bg)");
       return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fond}" stroke="${col}" stroke-width="${o2.pointille ? 2.5 : 3}"${o2.pointille ? ` stroke-dasharray="3.5 2.5"` : ""}><title>${escapeHtml((this.canaux.get(code) || {}).nom || code)}</title></circle>${lib}`;
     };
-    // points dans un rond : pastilles empilées (4 au plus ; au-delà, « +n »), colorées selon le mouvement du point
-    // les points d'un canal : ils s'écrivent en grand, sans le rond du canal (seulement une petite étiquette colorée au-dessus) ; au-delà de trois : « +n »
+    // les points d'un canal : ils s'écrivent tous, en grand, sans le rond du canal, colorés selon le mouvement du point
     const pile = (code, x, y, ajout) => {
-      const liste = [...new Set(((pts && pts[code]) || []).map(t => this.clePoint(t)).filter(Boolean))];
-      const aff = liste.length > 3 ? [...liste.slice(0, 2), "+" + (liste.length - 2)] : liste;
+      const aff = nomsDe(code);
       const hP = 11 * E, ec = 1.6, tot = aff.length * hP + Math.max(0, aff.length - 1) * ec, yin = this.polarite(code) === "yin", col = this.couleurCanal(code);
       const wB = code.length * 5 + 7, yB = y - tot / 2 - 11.5;
       // le nom d'un point de canal contient déjà le canal (TF5, Rt3…) : l'étiquette ne sert que pour des points qui ne le disent pas (points Tung)
-      const dit = aff.filter(t => !t.startsWith("+")).some(t => new RegExp("^" + this.cleP(code) + "\\d").test(this.cleP(t)));
-      const badge = code && !dit ? `<rect x="${x - wB / 2}" y="${yB}" width="${wB}" height="9" rx="4.5" fill="${yin ? col : "var(--bg)"}" stroke="${col}" stroke-width="1.3"${ajout ? ` stroke-dasharray="2.4 1.6"` : ""}/><text x="${x}" y="${yB + 7}" text-anchor="middle" font-size="6.6" font-weight="700" ${police} fill="${this.texteRond(code)}">${escapeHtml(code)}</text>` : "";
+      const badge = code && sansNomDeCanal(code, aff) ? `<rect x="${x - wB / 2}" y="${yB}" width="${wB}" height="9" rx="4.5" fill="${yin ? col : "var(--bg)"}" stroke="${col}" stroke-width="1.3"${ajout ? ` stroke-dasharray="2.4 1.6"` : ""}/><text x="${x}" y="${yB + 7}" text-anchor="middle" font-size="6.6" font-weight="700" ${police} fill="${this.texteRond(code)}">${escapeHtml(code)}</text>` : "";
       const y0 = y - tot / 2;
       const pil = aff.map((t, k) => {
         const nomP = (o.libelles && o.libelles[t]) || t;                 // point Tung : son nom, pas sa clé
         const mv = this._mouv ? this._mouv.get(this.cleP(t)) : "", fond = mv && !this._nb ? this.COULEUR_MOUV[mv] : "var(--bg)", w = Math.max(20 * E, (nomP.length * 5.4 + 8) * E);
-        return `<g${t.startsWith("+") ? "" : ` class="circ-pill" data-p="${escapeHtml(t)}"`}><title>${escapeHtml(nomP + (mv ? " — " + this.NOM_MOUV[mv] : ""))}</title><rect x="${x - w / 2}" y="${y0 + k * (hP + ec)}" width="${w}" height="${hP}" rx="3" fill="${fond}" stroke="#1d1d1b" stroke-width="0.8"/>` +
+        return `<g class="circ-pill" data-p="${escapeHtml(t)}"><title>${escapeHtml(nomP + (mv ? " — " + this.NOM_MOUV[mv] : ""))}</title><rect x="${x - w / 2}" y="${y0 + k * (hP + ec)}" width="${w}" height="${hP}" rx="3" fill="${fond}" stroke="#1d1d1b" stroke-width="0.8"/>` +
           `<text x="${x}" y="${y0 + k * (hP + ec) + 8.2 * E}" text-anchor="middle" font-size="${8.8 * E}" font-weight="700" ${police} fill="${mv === "eau" && !this._nb ? "#FFFFFF" : "#1d1d1b"}">${escapeHtml(nomP)}</text></g>`;
       }).join("");
       return badge + pil;
@@ -162,15 +168,17 @@ const Circuits = {
     const axeCols = axe.map(k => [...new Set((pts[k] || []).map(t => this.clePoint(t)).filter(Boolean))]);
     const hAx = 11 * E, ecAx = 1.6, nAx = axeCols.length ? Math.max(...axeCols.map(l => l.length)) : 0;
     const axeH = axe.length ? nAx * (hAx + ecAx) + 8 : 0;
-    const axeSvg = axeCols.map((l, ci) => { const x = axeCols.length === 1 ? 60 : (ci === 0 ? 33 : 87); return l.map((t, r) => { const w = Math.max(20 * E, (t.length * 5.4 + 8) * E), y = 122 + marge + r * (hAx + ecAx);
+    const axeSvg = axeCols.map((l, ci) => { const x = axeCols.length === 1 ? 60 : (ci === 0 ? 33 : 87); return l.map((t, r) => { const w = Math.max(20 * E, (t.length * 5.4 + 8) * E), y = bas + 2 + marge + r * (hAx + ecAx);
       return `<g class="circ-pill" data-p="${escapeHtml(t)}"><title>${escapeHtml(t)}</title><rect x="${x - w / 2}" y="${y}" width="${w}" height="${hAx}" rx="3" fill="#E4E2DA" stroke="#1d1d1b" stroke-width="0.8"/><text x="${x}" y="${y + 8.2 * E}" text-anchor="middle" font-size="${8.8 * E}" font-weight="700" ${police} fill="#1d1d1b">${escapeHtml(t)}</text></g>`; }).join(""); }).join("");
     // ajouts possibles : canaux en pointillé sous la figure, « + » devant, trait entre eux quand ils vont ensemble
     const groupes = o.ajouts ? (c.ajouts || []).filter(a => (a.canaux || []).length) : [];
     const grosse = a => !!pts && a.canaux.some(k => ((pts[k]) || []).length);
-    // hauteur d'un groupe d'ajouts : « AJOUT POSSIBLE », les ronds (grosses bulles s'ils portent des points), la légende éventuelle
-    const hGroupe = a => grosse(a) ? (a.action ? 84 : 68) : (a.action ? 60 : 48);
-    const hautGroupe = k => 122 + marge + axeH + groupes.slice(0, k).reduce((s, a) => s + hGroupe(a), 0);
-    const yGroupe = k => hautGroupe(k) + 8 + (grosse(groupes[k]) ? 36 : 17);
+    // hauteur d'un groupe d'ajouts : « AJOUT POSSIBLE », les ronds (ou les piles de points), la légende éventuelle
+    const gHaut = a => grosse(a) ? Math.max(17, ...a.canaux.map(k => dessus(k) + 10)) : 17;
+    const gBas = a => grosse(a) ? Math.max(15, ...a.canaux.map(k => demi(k) + 8)) : 15;
+    const hGroupe = a => 8 + gHaut(a) + gBas(a) + (a.action ? 20 : 8);
+    const hautGroupe = k => bas + 2 + marge + axeH + groupes.slice(0, k).reduce((s, a) => s + hGroupe(a), 0);
+    const yGroupe = k => hautGroupe(k) + 8 + gHaut(groupes[k]);
     const espGroupe = a => grosse(a) ? 40 : 30;
     // largeur : les groupes de grosses bulles (3 canaux par exemple) dépassent les 120 de la figure
     const debGroupe = a => 60 - (a.canaux.length - 1) * espGroupe(a) / 2 - (grosse(a) ? 36 : 28), finGroupe = a => 60 + (a.canaux.length - 1) * espGroupe(a) / 2 + (grosse(a) ? 22 : 14);
@@ -186,12 +194,12 @@ const Circuits = {
         return ((pts[code]) || []).length ? pile(code, x, cy, true) : rond(x, cy, 13, code, { etiquette: true, pointille: true });
       }).join("");
       const legende = sansHanzi(a.action || "").slice(0, 34);
-      const marque = `<text x="60" y="${cy - (big ? 36 : 17)}" text-anchor="middle" font-size="6.6" font-weight="700" letter-spacing="0.6" ${police} fill="var(--ink)">AJOUT POSSIBLE</text>`;
+      const marque = `<text x="60" y="${cy - gHaut(a)}" text-anchor="middle" font-size="6.6" font-weight="700" letter-spacing="0.6" ${police} fill="var(--ink)">AJOUT POSSIBLE</text>`;
       return `${marque}${lien}${noeuds}<text x="${x0 - (big ? 28 : 22)}" y="${cy + 5}" text-anchor="middle" font-size="15" font-weight="700" ${police} fill="var(--ink)">+</text>` +
-        (legende ? `<text x="60" y="${cy + (big ? 33 : 25)}" text-anchor="middle" font-size="7" ${police} fill="var(--ink)" opacity="0.8">${escapeHtml(legende)}</text>` : "");
+        (legende ? `<text x="60" y="${cy + gBas(a) + 10}" text-anchor="middle" font-size="7" ${police} fill="var(--ink)" opacity="0.8">${escapeHtml(legende)}</text>` : "");
     }).join("");
     const cote = "";                                   // pas de mention « main » / « pied » : ça va de soi
-    const L = 120, H = 120 + marge * 2 + axeH + (groupes.length ? 2 + groupes.reduce((s, a) => s + hGroupe(a), 0) + 4 : 0);
+    const L = 120, H = bas + marge * 2 + axeH + (groupes.length ? 2 + groupes.reduce((s, a) => s + hGroupe(a), 0) + 4 : 0);
     const px = Math.max(pts ? 4 : 0, Math.ceil(debord));                                // marge de chaque côté quand des points sont écrits : les noms longs (TF5 TF10 TF23…) ne sont jamais coupés
     return `<svg class="circ-svg" viewBox="${-px} ${-marge} ${L + 2 * px} ${H}" width="${Math.round(taille * (L + 2 * px) / L)}" height="${Math.round(taille * H / L)}" role="img" aria-label="Circuit ${escapeHtml(g.join(", "))}${this.NOM_SCHEMA[this.figureDe(g)] ? " (schéma " + this.NOM_SCHEMA[this.figureDe(g)] + ")" : ""}">${traits}${ronds}${etiq}${axeSvg}${cote}${aj}</svg>`;
   },
@@ -746,6 +754,13 @@ const Circuits = {
     if (!h) return "";
     const kk = this.canaux.get(k) || {};
     return c.grille.find(g => { const x = this.canaux.get(g) || {}; return e.c.includes(g) && x.polarite === kk.polarite && x.membre === (h === "haut" ? "main" : "pied"); }) || "";
+  },
+  // un canal des « ajouts possibles » occupe la place d'un canal du circuit (même polarité, même membre) : quand une seule place convient (EC avec C),
+  // ses points s'écrivent là. "" sinon.
+  placeAjout(c, k) {
+    if (c.grille.includes(k) || !(c.ajouts || []).some(a => (a.canaux || []).includes(k))) return "";
+    const kk = this.canaux.get(k) || {}, l = c.grille.filter(g => { const x = this.canaux.get(g) || {}; return x.polarite === kk.polarite && x.membre === kk.membre; });
+    return l.length === 1 ? l[0] : "";
   },
   // points d'une association, chacun rangé sous le canal où il s'écrit (les points propres au canal restent en tête)
   ranger(c, pts) {

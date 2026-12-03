@@ -228,10 +228,8 @@ const CarnetCircuits = {
       const ajc = (c.ajouts || []).filter(x => (x.canaux || []).some(kc => (pts[kc] || []).length)).map(x => ({ canaux: x.canaux, ensemble: x.ensemble }));
       const dessines = new Set([...c.grille, ...C.AXE, ...ajc.flatMap(x => x.canaux)]);
       const hors = Object.keys(pts).filter(kc => !dessines.has(kc) && (pts[kc] || []).length);
-      const pleins = Object.keys(pts).filter(kc => dessines.has(kc) && new Set((pts[kc] || []).map(p => C.clePoint(p)).filter(Boolean)).size > 3);   // le dessin n'écrit que trois points par canal : les autres sont listés dessous
       const svg = C.dessin({ grille: c.grille, figure: c.figure, ajouts: ajc }, { taille: 132, etiquettes: true, points: pts, ajouts: ajc.length > 0 });
       return `<div class="sch">${tag ? `<small class="tag">${tag}</small>` : ""}<p class="si"><strong>${this.h(ind[0] || "")}</strong>${ind.slice(1).map(x => `<span>${this.h(x)}</span>`).join("")}</p><div class="sd">${svg}</div>` +
-        pleins.map(kc => `<small>${badge(kc)}${pts[kc].map(pt).join("")}</small>`).join("") +
         (hors.length ? `<small>+ ${hors.map(kc => pts[kc].map(pt).join("")).join(" ")}</small>` : "") + (note ? `<small>${note}</small>` : "") + `</div>`;
     };
     const paires = l => { const r = []; for (let i = 0; i < l.length; i += 2) r.push(`<div class="paire">${l[i]}${l[i + 1] || ""}</div>`); return r; };
