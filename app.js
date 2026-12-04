@@ -2350,6 +2350,22 @@ const Syndromes = {
   },
 
   /* ---- Merveilleux vaisseaux : une rubrique du tableau validé (symptômes, mécanisme, références) ---- */
+  PINYIN_OUVERTURES: { Rt4: "gōng sūn", EC6: "nèi guān", IG3: "hòu xī", V62: "shēn mài", TF5: "wài guān", VB41: "zú lín qì", P7: "liè quē", Rn6: "zhào hǎi" },
+
+  // traitement d'une fiche de merveilleux vaisseau : son point d'ouverture et le point couplé (table commune avec les circuits)
+  renderOuverture(vaisseau) {
+    if (typeof Circuits === "undefined") return "";
+    const nom = String(vaisseau || "").normalize("NFC").toLowerCase();
+    const cle = Object.keys(Circuits.OUVERTURES).find(k => Circuits.OUVERTURES[k][0] === nom);
+    if (!cle) return "";
+    const [, couple] = Circuits.OUVERTURES[cle];
+    const [, autre, point] = couple.match(/^(.*) \((.*)\)$/);
+    const lien = p => `<a href="#" class="circ-ptlien" data-pt-fiche="${escapeHtml(p)}" title="Ouvrir la fiche de ${escapeHtml(p)}">${escapeHtml(p)}</a> (${this.PINYIN_OUVERTURES[p.replace(" ", "")]})`;
+    return `<section class="psy-decision"><h3>Traitement : points d'ouverture et couplé</h3><ul class="tcm-list">` +
+      `<li><strong>Point d'ouverture</strong> : ${lien(cle.replace(/(\d)/, " $1"))}</li>` +
+      `<li><strong>Point couplé</strong> : ${lien(point)}, qui ouvre le ${escapeHtml(autre)}</li></ul></section>`;
+  },
+
   renderMerveilleux(d) {
     const lignes = (d.tableau_clinique || []).map(l => `<tr><td>${tcmHighlightInline(escapeHtml(l.symptome || ""))}</td></tr>`).join("");
     const plan = d.plan ? ` <span class="tag-gen" title="Plan : classique (textes classiques), psycho-émotionnel (Farrell) ou mixte">${escapeHtml(d.plan)}</span>` : "";
@@ -2360,6 +2376,7 @@ const Syndromes = {
       (d.image_fonction ? `<p class="muted">Image / fonction : ${escapeHtml(d.image_fonction)}</p>` : "") +
       `<section><h3>Symptômes</h3><table><thead><tr><th>Symptôme</th></tr></thead><tbody>${lignes}</tbody></table></section>` +
       (d.mecanisme_pathologique ? `<section><h3>Mécanisme pathologique</h3><div class="tcm-text">${formatTcmText(d.mecanisme_pathologique)}</div></section>` : "") +
+      this.renderOuverture(d.vaisseau_court) +
       (d.references ? `<p class="muted">Références : ${escapeHtml(d.references)}</p>` : "") +
       verif +
       `<details class="syn-legende"><summary>Source et sigles des références</summary><p class="muted">${leg}</p></details>`;
