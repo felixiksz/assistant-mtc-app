@@ -1817,6 +1817,51 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
   .formule-detail .notes-table td:not(:first-child)::before { content: attr(data-col) " : "; font-weight: 700; color: var(--muted); }
 }
 
+/* Théorie > Dr Tan : les douze points */
+.formule-detail ul { padding-left: 1.2rem; }
+.dp button { font-family: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); cursor: pointer; }
+.dp-configs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem; margin-bottom: 0.35rem; max-width: 38rem; }
+.dp-configs button { padding: 0.45rem 0; font-size: 0.9rem; }
+.dp .dp-configs button.bon { background: var(--accent-soft); outline: 3px solid var(--accent); outline-offset: -3px; }
+.dp .dp-configs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
+.dp-filtre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.7rem 0; font-size: 0.9rem; }
+.dp-filtre select { font-family: inherit; font-size: 0.85rem; padding: 0.35rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
+.dp-cotes { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem; margin-bottom: 0.3rem; }
+.dp-corps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.dp-membre { border: 1.5px solid var(--line); padding: 0.6rem 0.7rem; min-width: 0; }
+.dp-tete { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
+.dp-pol { font-size: 0.75rem; padding: 0.05rem 0.5rem; border: 1px solid var(--ink); }
+.dp-pol.dp-yin { background: var(--ink); color: var(--bg); }
+.dp-groupe { font-size: 0.85rem; margin: 0.3rem 0 0.4rem; }
+.dp-groupe span { display: block; font-size: 0.75rem; }
+.dp-points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+.dp .dp-points button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; padding: 0.45rem 0.15rem; min-width: 0; }
+.dp .dp-points button:hover { background: var(--accent-soft); }
+.dp-nom { font-size: 1.05rem; font-weight: 700; white-space: nowrap; }
+.dp-cat { font-size: 0.72rem; color: var(--muted); }
+.dp-meta { font-size: 0.74rem; line-height: 1.45; margin-top: 0.4rem; }
+.dp-sens { text-align: center; margin: 0.6rem 0; }
+.dp-douze, .dp-exemples { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.dp-douze > span:last-child { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.dp .dp-douze button { padding: 0.25rem 0.35rem; font-size: 0.82rem; }
+.dp .dp-exemples button { padding: 0.35rem 0.6rem; font-size: 0.82rem; }
+.dp .dp-exemples button:hover { background: var(--ink); color: var(--bg); }
+.dp-texte { min-height: 1.4rem; font-size: 0.9rem; margin: 0.5rem 0 0; }
+.formule-detail .dp-shu { table-layout: fixed; }
+.formule-detail .dp-shu th, .formule-detail .dp-shu td { text-align: center; padding: 0.3rem 0.1rem; overflow-wrap: anywhere; }
+.formule-detail .dp-shu thead th { text-transform: none; font-size: 0.8rem; }
+.dp-shu thead small { display: block; font-weight: 400; font-size: 0.66rem; }
+.formule-detail .dp-shu tbody th { background: transparent; color: var(--ink); text-transform: none; font-size: 0.85rem; }
+.dp-shu button { font-family: inherit; font-size: 0.85rem; color: var(--ink); background: none; border: 0; padding: 0.1rem; cursor: pointer; white-space: nowrap; }
+@media (max-width: 560px) {
+  .dp-corps { gap: 0.4rem; }
+  .dp-membre { padding: 0.45rem; }
+  .dp-tete strong { font-size: 0.85rem; }
+  .dp-points { grid-template-columns: minmax(0, 1fr); }
+  .dp .dp-points button { flex-direction: row; justify-content: space-between; padding: 0.45rem 0.4rem; }
+  .dp-shu button { font-size: 0.74rem; }
+}
+
 /* variantes : une substance par ligne */
 .var-substances { list-style: none; margin: 0.25rem 0 0.8rem; padding-left: 0; }
 .tcm-lignes .var-substances li { padding: 0.2rem 0; margin: 0; border-bottom: 1px dotted var(--line); }

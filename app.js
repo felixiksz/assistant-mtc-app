@@ -209,7 +209,7 @@ Store.init();
    Les onglets dont les données sont absentes (introuvables dans le dépôt) sont retirés, au lieu d'afficher des erreurs. Une erreur autre qu'« introuvable »
    (réseau, jeton refusé) ne retire rien. */
 window.addEventListener("load", async () => {          // après l'exécution de tous les scripts (tung.js attend le bouton de l'onglet Tung)
-  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json", "su-wen-74": "notes_livres/su_wen_74.json", "pouls-classiques": "notes_livres/pouls_classiques.json" };
+  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json", "su-wen-74": "notes_livres/su_wen_74.json", "pouls-classiques": "notes_livres/pouls_classiques.json", "douze-points": "notes_livres/douze_points_tan.json" };
   for (const [onglet, chemin] of Object.entries(sondes)) {
     if (await Store.existe(chemin) === false) document.querySelectorAll(`.tab-btn[data-tab="${onglet}"]`).forEach(b => b.remove());
   }
