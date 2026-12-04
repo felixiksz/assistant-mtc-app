@@ -2366,7 +2366,20 @@ const Syndromes = {
       `<li><strong>Point couplé</strong> : ${lien(point)}, qui ouvre le ${escapeHtml(autre)}</li></ul></section>`;
   },
 
+  // fiche de synthèse d'un vaisseau : une suite de rubriques (texte, liste ou tableau)
+  renderSyntheseVaisseau(d) {
+    const t = x => tcmHighlightInline(escapeHtml(x || "")).replace(/\n/g, "<br>");
+    const corps = s => s.type === "texte" ? `<p>${t(s.texte)}</p>`
+      : s.type === "liste" ? `<ul class="tcm-list">${s.items.map(i => `<li>${t(i)}</li>`).join("")}</ul>`
+      : `<div class="sx-defile"><table><thead><tr>${s.colonnes.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead><tbody>${s.lignes.map(l => `<tr>${l.map(c => `<td>${t(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    return `<h2>${escapeHtml(d.nom_syndrome || d.id)}</h2>` +
+      `<p class="muted">${escapeHtml(d.pinyin || "")}</p>` +
+      d.sections.map(s => `<section><h3>${escapeHtml(s.titre)}</h3>${corps(s)}</section>`).join("") +
+      `<p class="muted">Source : ${escapeHtml((d.source && d.source.fichier) || "?")}</p>`;
+  },
+
   renderMerveilleux(d) {
+    if (d.sections) return this.renderSyntheseVaisseau(d);
     const lignes = (d.tableau_clinique || []).map(l => `<tr><td>${tcmHighlightInline(escapeHtml(l.symptome || ""))}</td></tr>`).join("");
     const plan = d.plan ? ` <span class="tag-gen" title="Plan : classique (textes classiques), psycho-émotionnel (Farrell) ou mixte">${escapeHtml(d.plan)}</span>` : "";
     const leg = d.source && d.source.legende ? Object.entries(d.source.legende).map(([k, v]) => `<strong>${escapeHtml(k)}</strong> : ${escapeHtml(v)}`).join("<br>") : "";
