@@ -1696,6 +1696,26 @@ mark.gsr-fluo { scroll-margin-top: 8rem; }
 .nada-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px !important; background: #fff; }
 .nada-fig figcaption { font-size: 0.78rem; margin-top: 0.3rem; }
 .nada-texte { flex: 1 1 260px; min-width: 0; }
+.tabac { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); max-width: 52rem; }
+.tabac .tabac-fig { margin: 0.6rem 0 1rem; max-width: 460px; }
+.tabac .tabac-grande { max-width: 620px; }
+.tabac .tabac-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px !important; background: #fff; }
+.tabac .tabac-fig figcaption { font-size: 0.78rem; margin-top: 0.3rem; }
+.tabac h4 { font-size: 0.95rem; margin: 1.3rem 0 0.4rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.tabac h5 { font-size: 0.9rem; margin: 0.9rem 0 0.2rem; }
+.tabac ul { padding-left: 1.25rem; line-height: 1.55; }
+.tabac li { margin-bottom: 0.35rem; }
+.tabac a.tabac-pt { color: inherit; text-decoration: underline dotted; cursor: pointer; }
+.tabac a.tabac-pt:hover { background: var(--accent-soft); }
+.tabac-table { border-collapse: collapse; width: 100%; margin: 0.4rem 0 0.8rem; }
+.tabac-table th, .tabac-table td { border: 1px solid var(--line); padding: 0.35rem 0.55rem; text-align: left; font-size: 0.88rem; vertical-align: top; overflow-wrap: anywhere; }
+.tabac-table th { background: var(--ink); color: var(--bg); font-size: 0.78rem; }
+.tabac-table td:first-child { font-weight: 700; }
+.tabac-reseau { max-width: 26rem; }
+.tabac-reseau .tabac-table td { text-align: center; font-weight: 400; }
+.tabac-reseau .tabac-table th { text-align: center; }
+.tabac-details { margin: 0.4rem 0 0.6rem; border: 1px solid var(--line); padding: 0.4rem 0.7rem; }
+.tabac-details summary { cursor: pointer; font-weight: 700; font-size: 0.88rem; }
 .nada-layout + .nada-layout { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
 .nada-points { padding-left: 1.3rem; line-height: 1.7; }
 /* tableau des croisements : sélection de canaux */

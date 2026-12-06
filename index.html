@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Young+Serif&family=Noto+Serif:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=204">
+<link rel="stylesheet" href="style.css?v=205">
 <script src="theme.js?v=5"></script>
 </head>
 <body>
@@ -337,7 +337,7 @@
       <button type="button" id="pts-view-fiches" class="cat-chip active">Fiches par point</button>
       <button type="button" id="pts-view-croisements" class="cat-chip">Tableau des croisements de canaux</button>
       <button type="button" id="pts-view-distincts" class="cat-chip">Canaux distincts : tableaux pathologiques</button>
-      <button type="button" id="pts-view-nada" class="cat-chip">Oreille : protocoles (NADA, ESPT)</button>
+      <button type="button" id="pts-view-nada" class="cat-chip">Oreille : protocoles (NADA, ESPT, tabac)</button>
       <button type="button" id="pts-load-local-images" class="cat-chip">📁 Charger les images depuis ce téléphone/dossier</button>
       <button type="button" id="pts-clear-local-images" class="cat-chip">🗑 Effacer les images locales enregistrées</button>
       <input type="file" id="pts-local-images-input" webkitdirectory multiple style="display:none;">
@@ -391,6 +391,7 @@
           <p class="muted">Shén mén et le point sympathique (point autonome) font aussi partie du protocole NADA.</p>
         </div>
       </div>
+      <div id="auriculo-tabac" class="tabac"><p class="muted">Chargement...</p></div>
     </div>
     <div id="pts-view-croisements-panel" style="display:none;">
       <p class="muted" data-aide>Points où plusieurs canaux (et/ou vaisseaux extraordinaires) se rencontrent — transcrit du tableau des pages 37-40 de l'aide-mémoire acu. Les cases grisées dans la source n'ont pas de légende textuelle explicite (recoupement secondaire probable, à vérifier).</p>
@@ -554,8 +555,9 @@
 
 </main>
 
-<script src="app.js?v=184"></script>
+<script src="app.js?v=185"></script>
 <script src="douze.js?v=1"></script>
+<script src="tabac.js?v=1"></script>
 <script src="circuits.js?v=114"></script>
 <script src="tung.js?v=19"></script>
 <script src="prescription.js?v=4"></script>

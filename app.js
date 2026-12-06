@@ -6641,9 +6641,9 @@ const GlobalSearch = {
       });
     });
 
-    { const hay = "protocole nada auriculotherapie oreille auriculaire point autonome sympathique shen men shén mén rein kidney foie liver poumon lung espt ptsd stress post traumatique sous cortex subcortex thalamus";
+    { const hay = "protocole nada auriculotherapie oreille auriculaire point autonome sympathique shen men shén mén rein kidney foie liver poumon lung espt ptsd stress post traumatique sous cortex subcortex thalamus tabac arret fumer cigarette nicotine addiction addictions omega chiapi";
       if (ok(hay)) out.push({
-        group: "Points", champs: () => [hay], title: "Oreille : protocoles NADA et ESPT", sub: "Auriculothérapie · NADA (5 points) ; état de stress post-traumatique (Shén mén, sympathique, sous-cortex, thalamus)",
+        group: "Points", champs: () => [hay], title: "Oreille : protocoles NADA, ESPT et arrêt du tabac", sub: "Auriculothérapie · NADA (5 points) ; état de stress post-traumatique ; arrêt du tabac et planche de tous les points des addictions",
         go: () => { this.gotoTab("points"); document.getElementById("pts-view-nada").click(); }
       }); }
 
