@@ -4575,16 +4575,18 @@ document.getElementById("pts-view-croisements").addEventListener("click", () => 
   if (Croisement.data) Croisement.render(Croisement.data.points);
 });
 
-// Points > Oreille : protocole NADA (image rangée dans le dépôt de données privé : acupuncture/auriculo/nada.png)
+// Points > Oreille : protocoles NADA et état de stress post-traumatique (images rangées dans le dépôt de données privé : acupuncture/auriculo/)
 document.getElementById("pts-view-nada").addEventListener("click", async () => {
   showPtsView("pts-view-nada");
-  const img = document.getElementById("nada-img");
-  if (img.dataset.ok) return;
-  try {
-    const url = await Store.imageUrl("acupuncture/auriculo/nada.png");
-    img.src = url; document.getElementById("nada-lien").href = url; img.dataset.ok = "1";
-  } catch (e) {
-    img.insertAdjacentHTML("afterend", `<p class="muted">Image indisponible (${escapeHtml(e.message)}).</p>`);
+  for (const [id, lien, fichier] of [["nada-img", "nada-lien", "nada.png"], ["espt-img", "espt-lien", "espt.png"]]) {
+    const img = document.getElementById(id);
+    if (img.dataset.ok) continue;
+    try {
+      const url = await Store.imageUrl("acupuncture/auriculo/" + fichier);
+      img.src = url; document.getElementById(lien).href = url; img.dataset.ok = "1";
+    } catch (e) {
+      img.insertAdjacentHTML("afterend", `<p class="muted">Image indisponible (${escapeHtml(e.message)}).</p>`);
+    }
   }
 });
 
@@ -6639,9 +6641,9 @@ const GlobalSearch = {
       });
     });
 
-    { const hay = "protocole nada auriculotherapie oreille auriculaire point autonome sympathique shen men shén mén rein kidney foie liver poumon lung";
+    { const hay = "protocole nada auriculotherapie oreille auriculaire point autonome sympathique shen men shén mén rein kidney foie liver poumon lung espt ptsd stress post traumatique sous cortex subcortex thalamus";
       if (ok(hay)) out.push({
-        group: "Points", champs: () => [hay], title: "Oreille : protocole NADA", sub: "Auriculothérapie · 5 points (point autonome, Shén mén, rein, foie, poumon)",
+        group: "Points", champs: () => [hay], title: "Oreille : protocoles NADA et ESPT", sub: "Auriculothérapie · NADA (5 points) ; état de stress post-traumatique (Shén mén, sympathique, sous-cortex, thalamus)",
         go: () => { this.gotoTab("points"); document.getElementById("pts-view-nada").click(); }
       }); }
 
