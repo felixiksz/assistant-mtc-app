@@ -29,6 +29,32 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
    local (File System Access API, via DataDir), soit vers un dépôt GitHub privé (API Contents), selon
    le mode choisi dans Paramètres. Les images restent toujours locales, seul le contenu texte peut
    être synchronisé via GitHub pour un accès multi-appareils. */
+// copie durable (IndexedDB) des fichiers lus sur GitHub : clé -> { sha, data }
+const CacheJSON = {
+  _db: null,
+  ouvrir() {
+    if (!this._db) this._db = new Promise(ok => {
+      try {
+        const r = indexedDB.open("mtc_cache", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("json");
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => ok(null);
+      } catch (e) { ok(null); }
+    });
+    return this._db;
+  },
+  async lire(cle) {
+    const db = await this.ouvrir();
+    if (!db) return null;
+    return new Promise(ok => { try { const q = db.transaction("json").objectStore("json").get(cle); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  },
+  async ecrire(cle, val) {
+    const db = await this.ouvrir();
+    if (!db) return;
+    try { db.transaction("json", "readwrite").objectStore("json").put(val, cle); } catch (e) { /* stockage plein ou indisponible : on s'en passe */ }
+  }
+};
+
 const Store = {
   mode: "local", // "local" | "github"
   gh: { owner: "", repo: "", branch: "main", token: "" },
@@ -147,16 +173,73 @@ const Store = {
     return h;
   },
 
-  async _ghGet(relPath) {
-    const res = await fetch(this._ghUrl(relPath) + "?ref=" + encodeURIComponent(this.gh.branch), { headers: this._ghHeaders() });
-    if (!res.ok) {
-      if (res.status === 404) throw new Error("GitHub : " + relPath + " introuvable dans " + this.gh.owner + "/" + this.gh.repo);
-      throw new Error("GitHub : erreur " + res.status + " sur " + relPath);
+  // pas plus de 6 requêtes à la fois vers GitHub (au-delà, il refuse et ralentit) ; nouvel essai si le serveur est occupé
+  _actifs: 0, _attente: [],
+  _limite(fn) {
+    return new Promise((ok, non) => {
+      const lance = () => {
+        this._actifs++;
+        Promise.resolve().then(fn).then(ok, non).finally(() => { this._actifs--; const s = this._attente.shift(); if (s) s(); });
+      };
+      if (this._actifs < 6) lance(); else this._attente.push(lance);
+    });
+  },
+  async _requete(url, entetes) {
+    let res;
+    for (let essai = 0; essai < 3; essai++) {
+      res = await this._limite(() => fetch(url, { headers: entetes }));
+      if (res.ok || (res.status !== 403 && res.status !== 429 && res.status < 500)) return res;
+      await new Promise(r => setTimeout(r, 700 * (essai + 1)));
     }
-    const data = await res.json();
-    this._shaCache.set(relPath, data.sha);
-    const text = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
-    return JSON.parse(text);
+    return res;
+  },
+
+  // liste d'un dossier du dépôt (nom -> empreinte) : une seule requête pour tous les fichiers du dossier, gardée pendant la visite
+  _listes: new Map(),
+  _ghListe(dossier) {
+    if (!this._listes.has(dossier)) {
+      this._listes.set(dossier, (async () => {
+        try {
+          const res = await this._requete(this._ghUrl(dossier) + "?ref=" + encodeURIComponent(this.gh.branch), this._ghHeaders());
+          if (res.status === 404) return { statut: 404, noms: new Map() };
+          if (!res.ok) return null;
+          const l = await res.json();
+          return Array.isArray(l) ? { statut: 200, noms: new Map(l.map(x => [x.name, x.sha])) } : null;
+        } catch (e) { return null; }
+      })().then(r => { if (!r) this._listes.delete(dossier); return r; }));
+    }
+    return this._listes.get(dossier);
+  },
+  _cleCache(relPath) { return this.gh.owner + "/" + this.gh.repo + "@" + this.gh.branch + ":" + relPath; },
+
+  // Le fichier n'est retéléchargé que s'il a changé : son empreinte (sha) est comparée à celle gardée dans l'appareil.
+  // Si GitHub ne répond pas (hors ligne, limite atteinte), la copie gardée sert quand même.
+  async _ghGet(relPath) {
+    const i = relPath.lastIndexOf("/"), dossier = i < 0 ? "" : relPath.slice(0, i), nom = relPath.slice(i + 1);
+    const [liste, cache] = await Promise.all([this._ghListe(dossier), CacheJSON.lire(this._cleCache(relPath))]);
+    const sha = liste && liste.noms.get(nom);
+    if (cache && (sha ? cache.sha === sha : !liste)) { this._shaCache.set(relPath, cache.sha); return cache.data; }
+    try {
+      const res = await this._requete(this._ghUrl(relPath) + "?ref=" + encodeURIComponent(this.gh.branch), this._ghHeaders());
+      if (!res.ok) {
+        if (res.status === 404) throw new Error("GitHub : " + relPath + " introuvable dans " + this.gh.owner + "/" + this.gh.repo);
+        throw new Error("GitHub : erreur " + res.status + " sur " + relPath);
+      }
+      const data = await res.json();
+      let objet;
+      if (data.content) objet = JSON.parse(decodeURIComponent(escape(atob(data.content.replace(/\n/g, "")))));
+      else {                                                       // fichier de plus de 1 Mo : le contenu n'est pas dans la réponse
+        const brut = await this._requete(this._ghUrl(relPath) + "?ref=" + encodeURIComponent(this.gh.branch), { "Authorization": "Bearer " + this.gh.token, "Accept": "application/vnd.github.raw+json" });
+        if (!brut.ok) throw new Error("GitHub : erreur " + brut.status + " sur " + relPath);
+        objet = JSON.parse(await brut.text());
+      }
+      this._shaCache.set(relPath, data.sha);
+      CacheJSON.ecrire(this._cleCache(relPath), { sha: data.sha, data: objet });
+      return objet;
+    } catch (e) {
+      if (cache && !/introuvable/.test(e.message)) return cache.data;       // pas de réseau ou limite atteinte : la copie gardée
+      throw e;
+    }
   },
 
   async _ghPut(relPath, obj) {
@@ -177,7 +260,12 @@ const Store = {
       throw new Error("Échec d'écriture GitHub (" + res.status + ") sur " + relPath + " : " + errText.slice(0, 200));
     }
     const data = await res.json();
-    if (data.content && data.content.sha) this._shaCache.set(relPath, data.content.sha);
+    if (data.content && data.content.sha) {
+      this._shaCache.set(relPath, data.content.sha);
+      CacheJSON.ecrire(this._cleCache(relPath), { sha: data.content.sha, data: obj });
+      const i = relPath.lastIndexOf("/"), l = this._listes.get(i < 0 ? "" : relPath.slice(0, i));
+      if (l) l.then(r => { if (r) r.noms.set(relPath.slice(i + 1), data.content.sha); });
+    }
   },
 
   // le fichier existe-t-il dans les données ? true / false ; null si on ne peut pas le savoir (réseau, jeton absent ou refusé) : sans certitude, rien n'est retiré.
@@ -190,11 +278,9 @@ const Store = {
       }
       if (!this.gh.token) return null;
       const i = relPath.lastIndexOf("/"), dossier = i < 0 ? "" : relPath.slice(0, i), nom = relPath.slice(i + 1);
-      const res = await fetch(this._ghUrl(dossier) + "?ref=" + encodeURIComponent(this.gh.branch), { headers: this._ghHeaders() });
-      if (res.status === 404) return false;                      // le dossier n'existe pas dans le dépôt
-      if (!res.ok) return null;
-      const liste = await res.json();
-      return Array.isArray(liste) ? liste.some(x => x.name === nom) : null;
+      const l = await this._ghListe(dossier);
+      if (!l) return null;
+      return l.statut === 404 ? false : l.noms.has(nom);          // dossier absent du dépôt : false
     } catch (e) { return null; }
   },
 
@@ -1433,17 +1519,22 @@ const Psy = {
   _deepIndexed: false,
   _deepIndexing: false,
 
-  async ensureDeepIndexed() {
-    if (this._deepIndexed || this._deepIndexing) return;
-    this._deepIndexing = true;
-    await Promise.all(this.entries.map(async e => {
-      try {
-        const d = await Store.readJSON("psycho_emotionnel/" + e.chemin);
-        e._searchText = flattenDetailText(d);
-      } catch (err) { /* fiche indisponible pour l'instant — la recherche restera limitée au résumé */ }
-    }));
-    this._deepIndexed = true;
-    this._deepIndexing = false;
+  ensureDeepIndexed() {
+    if (this._deepIndexed || !this.entries.length) return Promise.resolve();
+    if (!this._deepP) {
+      this._deepIndexing = true;
+      this._deepP = (async () => {
+        await Promise.all(this.entries.filter(e => e._searchText === undefined).map(async e => {
+          try {
+            const d = await Store.readJSON("psycho_emotionnel/" + e.chemin);
+            e._searchText = flattenDetailText(d);
+          } catch (err) { /* fiche indisponible pour l'instant — la recherche restera limitée au résumé */ }
+        }));
+        this._deepIndexing = false;
+        if (this.entries.some(e => e._searchText === undefined)) this._deepP = null; else this._deepIndexed = true;
+      })();
+    }
+    return this._deepP;
   },
 
   async load() {
@@ -2015,19 +2106,25 @@ const Syndromes = {
   _deepIndexed: false,
   _deepIndexing: false,
 
-  async ensureDeepIndexed() {
-    if (this._deepIndexed || this._deepIndexing) return;
-    this._deepIndexing = true;
-    await Promise.all(this.entries.map(async e => {
-      try {
-        const d = await Store.readJSON(`syndromes/${e.domaine}/${e.chemin}`);
-        e._searchText = flattenDetailText(d);
-      } catch (err) { /* fiche indisponible pour l'instant */ }
-    }));
-    this._deepIndexed = true;
-    this._deepIndexing = false;
-    const champ = document.getElementById("syn-search");
-    if (champ && champ.value.trim()) this.applyFilters();       // une recherche déjà saisie profite de l'index complet
+  // lit le texte de toutes les fiches pour la recherche ; un seul passage à la fois (les appels suivants attendent le même), les fiches non lues sont retentées à l'appel suivant
+  ensureDeepIndexed() {
+    if (this._deepIndexed || !this.entries.length) return Promise.resolve();
+    if (!this._deepP) {
+      this._deepIndexing = true;
+      this._deepP = (async () => {
+        await Promise.all(this.entries.filter(e => e._searchText === undefined).map(async e => {
+          try {
+            const d = await Store.readJSON(`syndromes/${e.domaine}/${e.chemin}`);
+            e._searchText = flattenDetailText(d);
+          } catch (err) { /* fiche indisponible pour l'instant */ }
+        }));
+        this._deepIndexing = false;
+        if (this.entries.some(e => e._searchText === undefined)) this._deepP = null; else this._deepIndexed = true;
+        const champ = document.getElementById("syn-search");
+        if (champ && champ.value.trim()) this.applyFilters();       // une recherche déjà saisie profite de l'index complet
+      })();
+    }
+    return this._deepP;
   },
 
   async loadDomaine(domaine, relPath) {
@@ -3683,17 +3780,22 @@ const CasPratique = {
   _deepIndexed: false,
   _deepIndexing: false,
 
-  async ensureDeepIndexed() {
-    if (this._deepIndexed || this._deepIndexing) return;
-    this._deepIndexing = true;
-    await Promise.all(this.cas.map(async c => {
-      try {
-        const d = await Store.readJSON("cas_pratique/" + c.chemin);
-        c._searchText = flattenDetailText(d);
-      } catch (err) { /* fiche indisponible pour l'instant */ }
-    }));
-    this._deepIndexed = true;
-    this._deepIndexing = false;
+  ensureDeepIndexed() {
+    if (this._deepIndexed || !this.cas.length) return Promise.resolve();
+    if (!this._deepP) {
+      this._deepIndexing = true;
+      this._deepP = (async () => {
+        await Promise.all(this.cas.filter(c => c._searchText === undefined).map(async c => {
+          try {
+            const d = await Store.readJSON("cas_pratique/" + c.chemin);
+            c._searchText = flattenDetailText(d);
+          } catch (err) { /* fiche indisponible pour l'instant */ }
+        }));
+        this._deepIndexing = false;
+        if (this.cas.some(c => c._searchText === undefined)) this._deepP = null; else this._deepIndexed = true;
+      })();
+    }
+    return this._deepP;
   },
 
   async load() {
@@ -6726,20 +6828,23 @@ const GlobalSearch = {
     this._pret = true;
     const relance = () => { if (this.input.value.trim() && this.results.classList.contains("open")) this.runSearch(); };
     [typeof Circuits !== "undefined" && Circuits.ensureLoaded && Circuits.ensureLoaded(), typeof Tung !== "undefined" && Tung.ensureLoaded && Tung.ensureLoaded(),
-      Syndromes.ensureDeepIndexed && Syndromes.ensureDeepIndexed()].filter(Boolean).forEach(p => Promise.resolve(p).then(relance).catch(() => {}));
+      Syndromes.ensureDeepIndexed(), Psy.ensureDeepIndexed(), CasPratique.ensureDeepIndexed()].filter(Boolean).forEach(p => Promise.resolve(p).then(relance).catch(() => {}));
   },
 
   runSearch() {
     this.render(this.collect(this.input.value));
   },
 
+  indexation() { return [Syndromes, Psy, CasPratique].some(m => m._deepIndexing); },
+
   render(items) {
     const q = this.input.value.trim(), mots = this.termes(q);
     if (!mots.length) { this.results.innerHTML = ""; this.results.classList.remove("open"); return; }
     const brancherExact = () => this.results.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); this.mode = b.dataset.mode; try { localStorage.setItem("gsr_mode", this.mode); } catch (e) { /* stockage indisponible */ } this.runSearch(); }));
-    if (!items.length) { this.results.innerHTML = `<div class="gsr-filtres">${this.barreExact()}</div><p class="gsr-empty">Aucun résultat pour « ${escapeHtml(mots.join(" + "))} » (${escapeHtml((this.MODES.find(m => m[0] === this.mode) || [])[1] || "")}).${this.mode === "un" ? "" : " Essaie un mode plus large ci-dessus."}</p>`; this.results.classList.add("open"); brancherExact(); return; }
+    if (!items.length) { this.results.innerHTML = `<div class="gsr-filtres">${this.barreExact()}</div>${this.indexation() ? `<p class="gsr-note">Lecture du texte des fiches en cours : d'autres résultats peuvent encore s'ajouter.</p>` : ""}<p class="gsr-empty">Aucun résultat pour « ${escapeHtml(mots.join(" + "))} » (${escapeHtml((this.MODES.find(m => m[0] === this.mode) || [])[1] || "")}).${this.mode === "un" ? "" : " Essaie un mode plus large ci-dessus."}</p>`; this.results.classList.add("open"); brancherExact(); return; }
     const nb = {}; items.forEach(it => { nb[it.type] = (nb[it.type] || 0) + 1; });
     if (this.filtre !== "tout" && !nb[this.filtre]) this.filtre = "tout";
+    const note = this.indexation() ? `<p class="gsr-note">Lecture du texte des fiches en cours : d'autres résultats (syndromes surtout) peuvent encore s'ajouter.</p>` : "";
     const tout = this.filtre === "tout", PAS = 40;
     const chips = `<div class="gsr-filtres">` + this.TYPES.filter(([k]) => k === "tout" || nb[k]).map(([k, lib]) =>
       `<button type="button" class="cat-chip${k === this.filtre ? " active" : ""}" data-f="${k}">${lib} <span class="gsr-nb">${k === "tout" ? items.length : nb[k]}</span></button>`).join("") + this.barreExact() + `</div>`;
@@ -6755,7 +6860,7 @@ const GlobalSearch = {
       return `<li data-i="${i}"><span class="gsr-txt"><span class="gsr-title">${dsMarqueMots(it.title, mots)}</span>${it.sub ? `<span class="gsr-sub">${dsMarqueMots(it.sub, mots)}</span>` : ""}${ctx ? `<span class="gsr-ctx">${dsMarqueMots(ctx, mots)}</span>` : ""}</span>` +
         `<span class="gsr-actions">${it.comparer ? `<button type="button" data-act="comparer" title="Mettre sur le plateau de comparaison" aria-label="Mettre sur le plateau de comparaison">⇄</button>` : ""}${it.onglet ? `<button type="button" data-act="onglet" title="Ouvrir dans un onglet de travail" aria-label="Ouvrir dans un onglet de travail">⧉</button>` : ""}${it.reseau ? `<button type="button" data-act="reseau" title="Ajouter à la consultation en cours" aria-label="Ajouter à la consultation en cours">＋</button>` : ""}</span></li>`;
     };
-    let html = chips + `<div class="gsr-grille${tout ? "" : " seul"}">`;
+    let html = chips + note + `<div class="gsr-grille${tout ? "" : " seul"}">`;
     cles.forEach((group, gi) => {
       const list = groups.get(group);
       html += `<div class="gsr-groupe"><div class="gsr-group-label">${escapeHtml(group)} (${list.length})</div><ul data-g="${gi}">`;

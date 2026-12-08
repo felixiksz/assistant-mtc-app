@@ -202,6 +202,10 @@
     else if (index === null) pal = paletteDe(null);
     else if (THEMES[index]) pal = paletteDe(index);
     if (!pal) return;
+    // le texte posé sur l'accent (boutons actifs) ou sur le rouge de danger doit rester lisible : sinon on prend le noir ou le blanc qui contraste le mieux
+    const sur = (fond, texte) => /^#[0-9a-f]{6}$/i.test(texte || "") && contrast(texte, fond) >= TARGET_TEXT ? texte : bestOn(fond);
+    if (/^#[0-9a-f]{6}$/i.test(pal["--accent"] || "")) pal = { ...pal, "--on-accent": sur(pal["--accent"], pal["--on-accent"]) };
+    if (/^#[0-9a-f]{6}$/i.test(pal["--danger"] || "")) pal = { ...pal, "--on-danger": sur(pal["--danger"], pal["--on-danger"]) };
     VARS = Object.keys(pal);
     VARS.forEach(k => root.style.setProperty(k, pal[k]));
     root.style.setProperty("color-scheme", lum(pal["--bg"]) < 0.4 ? "dark" : "light");   // barres de défilement, champs
