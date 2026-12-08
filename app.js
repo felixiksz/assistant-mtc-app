@@ -6578,7 +6578,7 @@ const GlobalSearch = {
       if (ok(hay)) out.push({
         group: "Formules", title: f.pinyin || f.id, sub: f.indications_syndrome || f.categorie_nom || "", champs: () => [f.indications_syndrome, f.nom_fr, f.categorie_nom],
         go: () => { this.gotoTab("formules"); Formules.showDetail(f); },
-        onglet: () => Onglets.ouvrirFormule(f.id),
+        onglet: o => Onglets.ouvrirFormule(f.id, o),
         comparer: () => Comparateur.ajouterFormule(f.id),
         reseau: () => Reseau.ajouterFormule(f.id)
       });
@@ -6597,7 +6597,7 @@ const GlobalSearch = {
       if (ok(hay)) out.push({
         group: "Syndromes", champs: () => [e._searchText, e.sousLabel], title: e.nom, sub: (Syndromes.domaineLabels[e.domaine] || "") + (e.sousLabel ? " · " + e.sousLabel : ""),
         go: () => { this.gotoTab("syndromes"); Syndromes.showDetail(e); },
-        onglet: () => Onglets.ouvrirSyndrome(e),
+        onglet: o => Onglets.ouvrirSyndrome(e, o),
         comparer: () => Comparateur.ajouterSyndrome(e),
         reseau: () => Reseau.ajouterDiagnostic(e)
       });
@@ -6615,7 +6615,7 @@ const GlobalSearch = {
       const hay = [e.id, e.data.pinyin, e.data.nom_fr, e._searchText].filter(Boolean).join(" ");
       if (ok(hay)) out.push({
         group: "Points", champs: () => [e._searchText, e.data.nom_fr], title: e.id + (e.data.pinyin ? " — " + e.data.pinyin : ""), sub: e.canalNom,
-        onglet: () => Onglets.ouvrirPoint(e.id),
+        onglet: o => Onglets.ouvrirPoint(e.id, o),
         reseau: () => Reseau.ajouter({ point: e.id, source: "recherche" }),
         go: () => {
           this.gotoTab("points");
@@ -6771,7 +6771,13 @@ const GlobalSearch = {
       const it = flat[+li.dataset.i], act = ev.target.closest("[data-act]");
       if (act && act.dataset.act === "comparer") { ev.stopPropagation(); it.comparer(); return; }
       if (act && act.dataset.act === "reseau") { ev.stopPropagation(); it.reseau(); return; }      // la liste reste ouverte : on peut en ajouter plusieurs
-      if (act && act.dataset.act === "onglet") it.onglet(); else it.go();
+      if (act && act.dataset.act === "onglet") {                    // idem : l'onglet s'ouvre dans la barre du bas, la recherche reste affichée
+        ev.stopPropagation(); it.onglet({ differe: true });
+        const t = act.textContent; act.textContent = "✓"; act.disabled = true;
+        setTimeout(() => { act.textContent = t; act.disabled = false; }, 1200);
+        return;
+      }
+      it.go();
       this.close();
       this.input.value = "";
       setTimeout(() => dsSurlignerOuvert(mots), 450);
