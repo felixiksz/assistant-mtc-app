@@ -2369,6 +2369,15 @@ const Syndromes = {
       ${synthese}${baseJeu}${reseau}${maciocia}${pharma}${verif}</section>`;
   },
 
+  // traitements propres à un signe (ex. apnées du sommeil) : substances et points Tung, rangés sous le tableau des propositions
+  renderComplements(liste) {
+    if (!liste || !liste.length) return "";
+    return liste.map(b => `<section class="psy-decision"><h3>${escapeHtml(b.titre || "Compléments")} : traitement</h3><ul class="tcm-list">` +
+      ((b.pharmacopee || []).length ? `<li><strong>Pharmacopée</strong> : ${b.pharmacopee.map(s => SubstanceNature.nomTexte(s)).join(" + ")}</li>` : "") +
+      (b.points || []).map(p => `<li><strong>Acupuncture Tung</strong> : <a href="#" class="circ-ptlien" data-pt-fiche="${escapeHtml(p.nom)}" title="Ouvrir la fiche de ${escapeHtml(p.nom)}">${escapeHtml(p.nom)}</a>${p.note ? " " + escapeHtml(p.note) : ""}</li>`).join("") +
+      `</ul></section>`).join("");
+  },
+
   /* ---- Canaux : fiche issue du carnet « Syndromes des canaux » (régulier, luo + shen, tendineux) ---- */
   signeGras(l) {
     const hl = t => tcmHighlightInline(escapeHtml(t));
@@ -2525,6 +2534,7 @@ const Syndromes = {
       ${d.correspondances_organes ? `<section><h3>Correspondances des organes</h3><div class="tcm-text">${formatTcmText(d.correspondances_organes)}</div></section>` : ""}
       ${this.renderTraitement(d.traitement)}
       ${this.renderTraitementSynthese(d.propositions_traitement)}
+      ${this.renderComplements(d.complements)}
       ${verif}
       <p class="muted">Source : ${escapeHtml((d.source && d.source.livre) || "?")}</p>
     `;
