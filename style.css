@@ -174,6 +174,15 @@ main { padding: 1.5rem; max-width: 1280px; margin: 0 auto; }
 .depression-type-details summary p.muted { margin: 0; }
 .depression-type-body { padding: 0 1rem 1rem; }
 
+#pl-list { list-style: none; margin: 0; padding: 0; }
+#pl-list li { padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+#pl-list li:hover { background: var(--accent-soft); }
+#pl-list li.selected { background: color-mix(in srgb, var(--accent) 24%, var(--bg)); box-shadow: inset 7px 0 0 var(--accent); }
+#pl-list .fl-pinyin { font-weight: 700; }
+#pl-list .fl-syndrome { display: block; font-size: 0.8rem; color: var(--muted); font-style: italic; }
+.pl-champ { margin: 0 0 0.9rem; }
+.pl-champ h4 { margin: 0 0 0.25rem; }
+.pl-champ p { margin: 0; line-height: 1.5; }
 #formule-list, #psy-list, #syn-list, #casp-list, #pts-list { list-style: none; margin: 0; padding: 0; }
 #formule-list li, #psy-list li, #syn-list li, #casp-list li, #pts-list li { padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--line); cursor: pointer; }
 #formule-list li:hover, #psy-list li:hover, #syn-list li:hover, #casp-list li:hover, #pts-list li:hover { background: var(--accent-soft); }

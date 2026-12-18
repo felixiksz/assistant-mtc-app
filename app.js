@@ -295,7 +295,7 @@ Store.init();
    Les onglets dont les données sont absentes (introuvables dans le dépôt) sont retirés, au lieu d'afficher des erreurs. Une erreur autre qu'« introuvable »
    (réseau, jeton refusé) ne retire rien. */
 window.addEventListener("load", async () => {          // après l'exécution de tous les scripts (tung.js attend le bouton de l'onglet Tung)
-  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json", "su-wen-74": "notes_livres/su_wen_74.json", "pouls-classiques": "notes_livres/pouls_classiques.json", "douze-points": "notes_livres/douze_points_tan.json" };
+  const sondes = { "cas-pratique": "cas_pratique/index.json", "tableaux-psy": "tdah_transversal.json", "psy": "psycho_emotionnel/index.json", "tung": "tung/tung.json", "su-wen-74": "notes_livres/su_wen_74.json", "pouls-classiques": "notes_livres/pouls_classiques.json", "douze-points": "notes_livres/douze_points_tan.json", "plantes": "approches_prescription/occidental/index.json" };
   for (const [onglet, chemin] of Object.entries(sondes)) {
     if (await Store.existe(chemin) === false) document.querySelectorAll(`.tab-btn[data-tab="${onglet}"]`).forEach(b => b.remove());
   }
@@ -7032,6 +7032,60 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => { /* pas de contexte sécurisé (http non-localhost) — dégrade silencieusement */ });
   });
 }
+
+/* ============================= Formules > Plantes occidentales =============================
+   Les 141 plantes des fiches Imderplam : data/approches_prescription/occidental/ (index.json, plantes/<id>.json).
+   Chaque fiche porte « fiche_complete », copiée de l'herbothèque : seulement ce qui sert à soigner (phytothérapie, autres
+   approches, MTC, précautions et législation) — ni la botanique ni le jardin. Les champs résumés d'avant restent en dessous. */
+const Plantes = {
+  index: [], cache: new Map(),
+  async load() {
+    const ul = document.getElementById("pl-list");
+    try { this.index = await Store.readJSON("approches_prescription/occidental/index.json"); }
+    catch (e) { ul.innerHTML = `<li class="muted">Plantes indisponibles (${escapeHtml(e.message)}).</li>`; return; }
+    this.index.sort((a, b) => a.nom_commun.localeCompare(b.nom_commun, "fr"));
+    document.getElementById("pl-search").addEventListener("input", e => { this.renderList(e.target.value); this.toutLire(); });
+    this.renderList("");
+  },
+  renderList(q) {
+    const nq = dsNorm((q || "").trim()), ul = document.getElementById("pl-list");
+    const liste = this.index.filter(p => !nq || dsNorm([p.nom_commun, p.nom_latin, p.indications_courtes, this.texte(this.cache.get(p.id))].join(" ")).includes(nq));
+    ul.innerHTML = "";
+    for (const p of liste) {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="fl-pinyin">${dsMarque(p.nom_commun, q)}</span><span class="fl-syndrome">${dsMarque(p.nom_latin || "", q)}</span>`;
+      li.addEventListener("click", () => this.showDetail(p, li));
+      ul.appendChild(li);
+    }
+    document.getElementById("pl-count").textContent = liste.length + " plante(s)";
+  },
+  // à la première recherche : toutes les fiches sont lues, pour chercher aussi dans leur texte complet
+  toutLire() {
+    if (this._tout) return;
+    this._tout = Promise.all(this.index.map(p => this.cache.has(p.id) ? null : Store.readJSON("approches_prescription/occidental/" + p.chemin_relatif).then(d => this.cache.set(p.id, d)).catch(() => {})))
+      .then(() => this.renderList(document.getElementById("pl-search").value));
+  },
+  texte(d) { return d && d.fiche_complete ? d.fiche_complete.sections.map(s => s.champs.map(c => c.texte).join(" ")).join(" ") : ""; },
+  // **gras** et retours à la ligne, comme dans l'herbothèque
+  mise(t) { return escapeHtml(String(t || "")).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>"); },
+  async showDetail(p, li) {
+    document.querySelectorAll("#pl-list li").forEach(x => x.classList.remove("selected"));
+    if (li) li.classList.add("selected");
+    const el = document.getElementById("pl-detail"), chemin = "approches_prescription/occidental/" + p.chemin_relatif;
+    el.innerHTML = "<p class='muted'>Chargement...</p>";
+    let d;
+    try { d = this.cache.get(p.id) || await Store.readJSON(chemin); this.cache.set(p.id, d); }
+    catch (e) { el.innerHTML = `<p class="muted">Fiche indisponible (${escapeHtml(e.message)}).</p>`; return; }
+    const fc = d.fiche_complete;
+    const sections = fc ? fc.sections.map(s => `<section><h3>${escapeHtml(s.titre)}</h3>${s.champs.map(c => `<div class="pl-champ"><h4>${escapeHtml(c.titre)}</h4><p>${this.mise(c.texte)}</p></div>`).join("")}</section>`).join("") : "";
+    const liste = (t, a) => a && a.length ? `<section><h3>${t}</h3><ul>${a.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul></section>` : "";
+    const resume = `<details><summary>Résumé (propriétés, indications, posologie)</summary>${liste("Propriétés", d.proprietes)}${liste("Indications", d.indications)}` +
+      `${d.posologie ? `<section><h3>Posologie</h3><p>${escapeHtml(d.posologie)}</p></section>` : ""}${d.contre_indications_interactions ? `<section><h3>Contre-indications et interactions</h3><p>${escapeHtml(d.contre_indications_interactions)}</p></section>` : ""}</details>`;
+    el.innerHTML = `<h2>${escapeHtml(d.nom_commun)}</h2><p class="muted"><em>${escapeHtml(d.nom_latin || "")}</em>${d.source && d.source.page ? ` · fiche Imderplam p. ${escapeHtml(d.source.page)}` : ""}</p>${sections}${resume}`;
+    addEditControls(el, chemin, d);
+  }
+};
+Plantes.load();
 
 /* ============================= Théorie > Sù Wèn 74 : les dix-neuf mécanismes pathologiques =============================
    Notes privées (résumés en français d'une traduction anglaise et de ses notes de bas de page) : data/notes_livres/su_wen_74.json, jamais copié dans la base partagée. */

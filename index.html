@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Young+Serif&family=Noto+Serif:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=208">
+<link rel="stylesheet" href="style.css?v=209">
 <script src="theme.js?v=6"></script>
 </head>
 <body>
@@ -30,6 +30,7 @@
         <button class="tab-btn active" data-tab="formules">Formules</button>
         <button class="tab-btn" data-tab="comparer">Comparer</button>
         <button class="tab-btn" data-tab="proposer">Prescrire</button>
+        <button class="tab-btn" data-tab="plantes">Plantes occidentales</button>
       </div>
       <div class="menu-groupe"><div class="menu-titre">Diagnostic</div>
         <button class="tab-btn" data-tab="syndromes">Syndromes</button>
@@ -462,6 +463,20 @@
     </div>
   </section>
 
+  <!-- ===================== ONGLET PLANTES OCCIDENTALES (fiches de l'herbothèque : usages thérapeutiques seulement) ===================== -->
+  <section id="tab-plantes" class="tab-panel">
+    <div class="formules-layout">
+      <aside class="formules-sidebar">
+        <input type="search" id="pl-search" placeholder="Rechercher une plante, un nom latin, une indication...">
+        <ul id="pl-list"></ul>
+        <p id="pl-count" class="muted"></p>
+      </aside>
+      <article id="pl-detail" class="formule-detail">
+        <p class="muted">Sélectionne une plante à gauche.</p>
+      </article>
+    </div>
+  </section>
+
   <!-- ===================== ONGLET SÙ WÈN 74 : les dix-neuf mécanismes pathologiques (notes privées sur un livre) ===================== -->
   <section id="tab-su-wen-74" class="tab-panel">
     <article id="sw74-detail" class="formule-detail">
@@ -559,14 +574,14 @@
 
 </main>
 
-<script src="app.js?v=189"></script>
+<script src="app.js?v=190"></script>
 <script src="douze.js?v=1"></script>
 <script src="tabac.js?v=1"></script>
 <script src="transport.js?v=2"></script>
 <script src="circuits.js?v=114"></script>
 <script src="tung.js?v=19"></script>
 <script src="prescription.js?v=4"></script>
-<script src="onglets.js?v=33"></script>
+<script src="onglets.js?v=34"></script>
 <script src="reseau.js?v=26"></script>
 <script src="carnet.js?v=16"></script>
 </body>
