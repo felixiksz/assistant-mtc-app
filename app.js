@@ -4518,7 +4518,8 @@ const PTS_VIEWS = [
   ["pts-view-fiches", "pts-view-fiches-panel"],
   ["pts-view-croisements", "pts-view-croisements-panel"],
   ["pts-view-distincts", "pts-view-distincts-panel"],
-  ["pts-view-nada", "pts-view-nada-panel"]
+  ["pts-view-nada", "pts-view-nada-panel"],
+  ["pts-view-transport", "pts-view-transport-panel"]
 ];
 function showPtsView(btnId) {
   PTS_VIEWS.forEach(([b, p]) => {
