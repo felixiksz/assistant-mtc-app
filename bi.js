@@ -81,6 +81,16 @@ class FichesNotes {
       (m, id, txt) => `<a href="#" class="circ-ptlien" data-fiche-notes="${id}">${txt}</a>`);
   }
 
+  // tout le texte d’une fiche, pour la recherche globale
+  texteRecherche(f) {
+    const tab = t => (t ? [...t.colonnes, ...t.lignes.flat()] : []);
+    const secs = (f.sections || []).flatMap(s => [s.titre, ...(s.lignes || []), ...(s.formules || []).map(d => {
+      const fm = this.data.formules[d.ref] || {};
+      return [fm.nom, fm.hanzi, d.note].filter(Boolean).join(" ");
+    }), ...tab(s.tableau)]);
+    return [f.nom, f.pinyin, f.groupe, ...(f.signes || []), ...secs].filter(Boolean).join(" ").replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, "$1");
+  }
+
   composition(fm) {
     if (fm.groupes) {
       return `<table class="notes-table"><thead><tr><th>Substances</th><th>Rôle</th></tr></thead><tbody>` +

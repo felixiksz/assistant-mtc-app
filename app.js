@@ -6807,6 +6807,16 @@ const GlobalSearch = {
       });
     }));
 
+    [[typeof ObstructionsBi !== "undefined" && ObstructionsBi, "bi-obstructions", "Obstructions bì"], [typeof PathologiesResp !== "undefined" && PathologiesResp, "resp-pathologies", "Pathologies respiratoires"]].forEach(([mod, onglet, label]) => {
+      if (!mod || !mod.data) return;
+      mod.data.fiches.forEach(f => {
+        if (f._rech === undefined) f._rech = mod.texteRecherche(f);
+        if (ok(f._rech)) out.push({
+          group: label, champs: () => [f._rech], title: f.nom, sub: [f.groupe, f.pinyin].filter(Boolean).join(" · "),
+          go: () => { Fenetre.allerModule(onglet); mod.show(f.id); }
+        });
+      });
+    });
     if (typeof Circuits !== "undefined" && (Circuits.liste || []).length) Circuits.liste.forEach(c => {
       if (ok(Circuits.texteRecherche(c))) out.push({
         group: "Circuits", champs: () => [...(c.mots_cles || []), ...(c.indications || []), ...(c.actions || []), ...(c.alias || []), ...(c.associations || []).map(x => x.tableau)], title: Circuits.nomCourt(c), sub: c.grille.join(" · ") + ((c.mots_cles || []).length ? " — " + c.mots_cles.slice(0, 2).join(" · ") : ""),
