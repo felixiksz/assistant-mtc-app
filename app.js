@@ -2317,19 +2317,29 @@ const Syndromes = {
 
   renderTraitement(t) {
     if (!t) return "";
+    // même présentation que dans les documents : une ligne par rubrique, et pour l'acupuncture classique le circuit à gauche avec le petit tableau mains / pieds
+    const estPoint = x => /^[A-Za-z]{1,3}\s?\d{1,2}$/.test(String(x).trim());
+    const pt = x => estPoint(x) ? `<a href="#" class="circ-ptlien" data-pt-fiche="${escapeHtml(String(x).trim())}" title="Ouvrir la fiche du point">${escapeHtml(x)}</a>` : tcmHighlightInline(escapeHtml(x));
+    const ligne = (lib, corps) => `<div class="aj-row"><div class="aj-lab">${lib}</div><div class="aj-val">${corps}</div></div>`;
     const acZangFu = (t.acupuncture_zang_fu && t.acupuncture_zang_fu.length)
-      ? `<h4 class="sec-sub">Acupuncture des zàng fǔ</h4><ul class="tcm-list">${t.acupuncture_zang_fu.map(x => `<li>${tcmHighlightInline(escapeHtml(x))}</li>`).join("")}</ul>` : "";
+      ? ligne("Acupuncture des zàng fǔ", t.acupuncture_zang_fu.map(x => `<p class="aj-ligne">${tcmHighlightInline(escapeHtml(x))}</p>`).join("")) : "";
+    const canalDe = x => (typeof Reseau !== "undefined" && estPoint(x)) ? Reseau.canalDe(x) : "";
     const acClassique = (t.acupuncture_classique && t.acupuncture_classique.length)
-      ? `<h4 class="sec-sub">Acupuncture classique</h4>` + t.acupuncture_classique.map(c => {
-          const groupes = (c.groupes || []).map(g => Array.isArray(g) ? g.join(", ") : g).join(" · ");
-          return `<p><strong><span data-couple="${escapeHtml(c.couple_canaux || "")}">${escapeHtml(c.couple_canaux || "")}</span></strong> : ${escapeHtml(groupes)}</p>`;
-        }).join("") : "";
+      ? ligne("Acupuncture classique", t.acupuncture_classique.map(c => {
+          const grille = (c.groupes || []).map(g => {
+            const l = Array.isArray(g) ? g : [g];
+            return `<div class="aj-case"><span class="aj-canal">${escapeHtml(canalDe(l[0]))}</span>${l.map(x => `<div>${pt(x)}</div>`).join("")}</div>`;
+          }).join("");
+          return `<div class="aj-res"><div class="aj-circ"><span data-couple="${escapeHtml(c.couple_canaux || "")}">${escapeHtml(c.couple_canaux || "")}</span></div><div class="aj-grille">${grille}</div></div>` +
+            (c.pour_toutes_situations_associe ? `<p class="aj-pied"><span class="muted">Pour toutes les situations, avec ce circuit :</span> ${escapeHtml(c.pour_toutes_situations_associe)}</p>` : "");
+        }).join("")) : "";
     const commun = (t.pour_toutes_situations && t.pour_toutes_situations.length)
-      ? `<h4 class="sec-sub">Pour toutes les situations</h4><p>${escapeHtml(t.pour_toutes_situations.join(", "))}</p>` : "";
+      ? ligne("Pour toutes les situations", `<p class="aj-ligne aj-centre">${tcmHighlightInline(escapeHtml(t.pour_toutes_situations.join(", ")))}</p>`) : "";
     const pharma = (t.pharmacopee && t.pharmacopee.length)
       ? `<h4 class="sec-sub">Pharmacopée</h4><ul class="tcm-list">${t.pharmacopee.map(p => `<li><span class="tcm-formule">${escapeHtml(p.nom_pinyin || "")}</span>${p.nom_fr ? " — " + escapeHtml(p.nom_fr) : ""}</li>`).join("")}</ul>` : "";
-    if (!acZangFu && !acClassique && !commun && !pharma) return "";
-    return `<section class="psy-decision"><h3>Traitement${t.principe ? " — " + escapeHtml(t.principe) : ""}</h3>${acZangFu}${acClassique}${commun}${pharma}</section>`;
+    const tab = acZangFu + acClassique + commun;
+    if (!tab && !pharma) return "";
+    return `<section class="psy-decision"><h3>Traitement${t.principe ? " — " + escapeHtml(t.principe) : ""}</h3>${tab ? `<div class="aj-tab">${tab}</div>` : ""}${pharma}</section>`;
   },
 
   renderPointsSourced(list) {

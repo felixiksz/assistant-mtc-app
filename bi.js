@@ -152,7 +152,7 @@ class FichesNotes {
     const c = a.circuit && typeof Circuits !== "undefined" ? Circuits.parId(a.circuit) : null;
     const nom = c ? Circuits.nomCourt(c) : "";
     const pts = a.points || [];
-    const aff = p => this.lienPoint(typeof Reseau !== "undefined" ? Reseau.nomPoint(p.point) : p.point) + (p.cote ? ` <span class="muted">(${escapeHtml(p.cote)})</span>` : "");
+    const aff = p => this.lienPoint(typeof Reseau !== "undefined" ? Reseau.nomPoint(p.point) : p.point) + (p.cote ? ` <span class="muted">(${escapeHtml(p.cote)})</span>` : "") + (p.raison ? ` <span class="muted aj-raison">— ${escapeHtml(p.raison)}</span>` : "");
     let grille = "", hors = pts;
     if (c) {
       const pos = {};

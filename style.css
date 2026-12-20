@@ -1934,4 +1934,4 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
 .aj-canal { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
 .aj-pied { margin: 0.25rem 0 0.5rem; }
 @media (max-width: 640px) { .aj-row { grid-template-columns: 1fr; } .aj-lab { border-right: none; border-bottom: 2px solid var(--line); } .aj-res { grid-template-columns: 1fr; } .aj-circ { border-right: none; border-bottom: 1px solid var(--line); } }
-
+.aj-ligne { margin: 0.2rem 0; } .aj-centre { text-align: center; }
