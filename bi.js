@@ -3,9 +3,12 @@
    Un fichier peut proposer plusieurs « vues » (par maladie, par syndrome, par formule) : les fiches se renvoient les unes aux autres
    avec la syntaxe [[id|texte]]. */
 class FichesNotes {
-  constructor(prefixe, chemin) {
+  constructor(prefixe, chemin, opts = {}) {
     this.p = prefixe;
     this.chemin = chemin;
+    this.cheminAjouts = chemin.replace(/\.json$/, "_ajouts.json");   // tes ajouts (points, associations, réseaux) : à part, pour ne jamais être écrasés
+    this.blocParFiche = !!opts.blocParFiche;
+    this.ajouts = {};
     this.data = null;
     this.courante = null;
     this.vue = null;
@@ -21,6 +24,7 @@ class FichesNotes {
       this.el("detail").innerHTML = `<p class="muted">Notes indisponibles (${escapeHtml(e.message)}).</p>`;
       return;
     }
+    try { this.ajouts = (await Store.existe(this.cheminAjouts)) === false ? {} : ((await Store.readJSON(this.cheminAjouts)).ajouts || {}); } catch (e) { this.ajouts = {}; }
     this.vue = this.data.vues ? this.data.vues[0].id : null;
     this.renderVues();
     this.renderList();
@@ -128,7 +132,85 @@ class FichesNotes {
       `<ul class="tcm-list">${s.formules.map(d => this.formule(d)).join("")}</ul>`;
     if (s.substances) corps += `<p>${s.substances.map(p => this.nom(p)).join(" · ")}</p>`;
     if (s.tableau) corps += this.tableau(s.tableau);
-    return `<section><h3>${this.texte(s.titre)}</h3>${corps}</section>`;
+    return `<section><h3>${this.texte(s.titre)}</h3>${corps}${s.ajouts ? this.blocAjouts(this.courante + "|" + s.titre) : ""}</section>`;
+  }
+
+  // ---------- à la fin de chaque syndrome : points, associations de points, réseaux (gardés à part, dans ton dépôt privé)
+  codes(t) { return String(t).split("+").map(x => x.trim()).filter(Boolean); }
+  blocAjouts(cle) {
+    const l = this.ajouts[cle] || [];
+    const lignes = l.map(a => {
+      const pts = a.type === "reseau" ? (a.points || []).map(x => x.point) : this.codes(a.texte);
+      const etiquette = a.type === "reseau" ? "Réseau" : a.type === "association" ? "Association" : "Point";
+      const fiches = a.type === "reseau" ? "" : pts.map(c => `<a href="#" class="circ-ptlien" data-aj-fiche="${escapeHtml(c)}" title="Ouvrir la fiche du point">${escapeHtml(c)}</a>`).join(" + ");
+      const corps = a.type === "reseau"
+        ? `<strong>${escapeHtml(a.texte)}</strong>${a.circuit ? ` <span class="muted">(circuit : ${escapeHtml(a.circuit)})</span>` : ""} : ${pts.map(escapeHtml).join(", ")}`
+        : fiches;
+      return `<li data-aj="${a.id}"><span class="aj-type">${etiquette}</span> ${corps}${a.note ? ` — ${this.texte(a.note)}` : ""} ` +
+        `<button type="button" class="cmp-add consult-add" data-aj-cons="${a.id}" title="Ajouter à la consultation en cours">＋ Consultation</button>` +
+        `<button type="button" class="cmp-add" data-aj-suppr="${a.id}" title="Retirer">Retirer</button></li>`;
+    }).join("");
+    return `<div class="aj-bloc" data-aj-cle="${escapeHtml(cle)}"><h4 class="sec-sub">Mes points, associations et réseaux</h4>` +
+      (lignes ? `<ul class="tcm-list">${lignes}</ul>` : `<p class="muted">Rien d’ajouté pour l’instant.</p>`) +
+      `<div class="aj-form"><input type="text" class="aj-texte" placeholder="Point (V 12) ou association (VB 20 + DM 16)" aria-label="Point ou association de points">` +
+      `<input type="text" class="aj-note" placeholder="Raison (facultatif)" aria-label="Raison">` +
+      `<button type="button" class="cmp-add" data-aj-ajouter>Ajouter</button>` +
+      `<button type="button" class="cmp-add" data-aj-reseau title="Garde ici les points et le circuit de la consultation en cours (sans le nom de la patiente)">Garder la consultation en cours comme réseau</button></div>` +
+      `<p class="muted aj-avis"></p></div>`;
+  }
+
+  async sauverAjouts(cle, liste) {
+    let courant = {};
+    try { courant = (await Store.existe(this.cheminAjouts)) === false ? {} : ((await Store.readJSON(this.cheminAjouts)).ajouts || {}); } catch (e) { courant = this.ajouts; }
+    if (liste.length) courant[cle] = liste; else delete courant[cle];
+    await Store.writeJSON(this.cheminAjouts, { ajouts: courant });
+    this.ajouts = courant;
+  }
+
+  lierAjouts(racine) {
+    racine.querySelectorAll(".aj-bloc:not([data-lie])").forEach(bloc => {
+      bloc.dataset.lie = "1";
+      const cle = bloc.dataset.ajCle;
+      const avis = t => { bloc.querySelector(".aj-avis").textContent = t; };
+      const rafraichir = () => { const n = document.createElement("div"); n.innerHTML = this.blocAjouts(cle); bloc.replaceWith(n.firstChild); this.lierAjouts(racine); };
+      const liste = () => [...(this.ajouts[cle] || [])];
+      const enregistrer = async nouvelle => {
+        try { await this.sauverAjouts(cle, nouvelle); rafraichir(); } catch (e) { avis("Enregistrement impossible : " + e.message); }
+      };
+      const versConsultation = c => {
+        const e = Reseau.entreePoint(c);
+        if (e) Reseau.ajouterEntree(e, "mes notes"); else Reseau.ajouter({ point: c, source: "mes notes" });
+      };
+      const saisie = () => bloc.querySelector(".aj-texte"), note = () => bloc.querySelector(".aj-note");
+      const ajouter = () => {
+        const t = saisie().value.trim();
+        if (!t) { avis("Écris un point (V 12) ou une association (VB 20 + DM 16)."); return; }
+        const codes = this.codes(t);
+        const a = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), type: codes.length > 1 ? "association" : "point", texte: codes.join(" + ") };
+        if (note().value.trim()) a.note = note().value.trim();
+        enregistrer([...liste(), a]);
+      };
+      bloc.querySelector("[data-aj-ajouter]").addEventListener("click", ajouter);
+      bloc.querySelectorAll(".aj-texte, .aj-note").forEach(i => i.addEventListener("keydown", ev => { if (ev.key === "Enter") ajouter(); }));
+      bloc.querySelector("[data-aj-reseau]").addEventListener("click", () => {
+        const et = Reseau.etat;
+        if (!(et.points || []).length) { avis("La consultation en cours n’a pas encore de points."); return; }
+        const nom = note().value.trim() || saisie().value.trim() || "Réseau";
+        const a = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), type: "reseau", texte: nom, circuit: et.circuit || "",
+          points: et.points.map(p => ({ point: p.point, canal: p.canal || "", raison: p.raison || "", tung: !!p.tung, tungId: p.tungId || "" })) };
+        enregistrer([...liste(), a]);
+      });
+      bloc.querySelectorAll("[data-aj-suppr]").forEach(b => b.addEventListener("click", () => enregistrer(liste().filter(x => x.id !== b.dataset.ajSuppr))));
+      bloc.querySelectorAll("[data-aj-cons]").forEach(b => b.addEventListener("click", () => {
+        const a = liste().find(x => x.id === b.dataset.ajCons);
+        if (!a) return;
+        if (a.type === "reseau") {
+          if (a.circuit) Reseau.choisirCircuit(a.circuit);
+          (a.points || []).forEach(p => Reseau.ajouter({ ...p, source: "mes notes" }));
+        } else this.codes(a.texte).forEach(versConsultation);
+      }));
+      bloc.querySelectorAll("[data-aj-fiche]").forEach(a => a.addEventListener("click", ev => { ev.preventDefault(); Onglets.ouvrirPoint(a.dataset.ajFiche); }));
+    });
   }
 
   show(id) {
@@ -145,7 +227,8 @@ class FichesNotes {
     const verif = f.a_verifier && f.a_verifier.length ? `<section><h3>À vérifier</h3>${f.a_verifier.map(v => `<span class="tag-verifier">⚠ ${escapeHtml(v)}</span>`).join("")}</section>` : "";
     const el = this.el("detail");
     el.innerHTML = `<h2>${escapeHtml(f.nom)}</h2><p class="muted">${escapeHtml(f.groupe)}${f.pinyin ? " · " + escapeHtml(f.pinyin) : ""}</p>` +
-      signes + (f.sections || []).map(s => this.section(s)).join("") + verif +
+      signes + (f.sections || []).map(s => this.section(s)).join("") +
+      (f.ajouts || this.blocParFiche ? `<section>${this.blocAjouts(f.id)}</section>` : "") + verif +
       (f.source ? `<p class="muted">Source : ${escapeHtml(f.source)}</p>` : "");
     el.querySelectorAll("[data-bi-fiche]").forEach(a => a.addEventListener("click", ev => {
       ev.preventDefault();
@@ -154,6 +237,7 @@ class FichesNotes {
       document.querySelector('.tab-btn[data-tab="formules"]').click();
       Formules.showDetail(e);
     }));
+    this.lierAjouts(el);
     el.querySelectorAll("[data-fiche-notes]").forEach(a => a.addEventListener("click", ev => {
       ev.preventDefault();
       this.show(a.dataset.ficheNotes);
@@ -164,7 +248,7 @@ class FichesNotes {
   }
 }
 
-const ObstructionsBi = new FichesNotes("bi", "notes_personnelles/obstructions_bi.json");
+const ObstructionsBi = new FichesNotes("bi", "notes_personnelles/obstructions_bi.json", { blocParFiche: true });
 const PathologiesResp = new FichesNotes("resp", "notes_personnelles/pathologies_respiratoires.json");
 ObstructionsBi.load();
 PathologiesResp.load();

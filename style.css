@@ -1912,3 +1912,12 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
 #esprit-bulle[hidden] { display: none; }
 .esp-titre { font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.72rem; margin-bottom: 0.25rem; }
 .esp-texte { white-space: pre-line; }
+
+/* Mes points, associations et réseaux (fin des fiches de notes) */
+.aj-bloc { margin-top: 1rem; padding-top: 0.6rem; border-top: 1px dashed var(--line); }
+.aj-type { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin-right: 0.3rem; }
+.aj-form { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.5rem; }
+.aj-form input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-width: 12rem; flex: 1 1 12rem; }
+.aj-form .cmp-add { margin: 0; }
+.aj-avis { min-height: 1.2em; margin: 0.3rem 0 0; }
+
