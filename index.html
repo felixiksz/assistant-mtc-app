@@ -31,6 +31,7 @@
         <button class="tab-btn" data-tab="comparer">Comparer</button>
         <button class="tab-btn" data-tab="proposer">Prescrire</button>
         <button class="tab-btn" data-tab="plantes">Plantes occidentales</button>
+        <button class="tab-btn" data-tab="cephalees-zones">Céphalées par zone</button>
       </div>
       <div class="menu-groupe"><div class="menu-titre">Diagnostic</div>
         <button class="tab-btn" data-tab="syndromes">Syndromes</button>
@@ -491,6 +492,13 @@
     </article>
   </section>
 
+  <!-- ===================== ONGLET CÉPHALÉES PAR ZONE (notes personnelles) ===================== -->
+  <section id="tab-cephalees-zones" class="tab-panel">
+    <article id="cephalees-zones-detail" class="formule-detail">
+      <p class="muted">Chargement...</p>
+    </article>
+  </section>
+
   <!-- ===================== ONGLET DR TAN : LA STRATÉGIE DES DOUZE POINTS (notes privées sur un livre) ===================== -->
   <section id="tab-douze-points" class="tab-panel">
     <article id="douze-points-detail" class="formule-detail">
@@ -574,14 +582,15 @@
 
 </main>
 
-<script src="app.js?v=190"></script>
+<script src="app.js?v=191"></script>
 <script src="douze.js?v=1"></script>
+<script src="cephalees.js?v=1"></script>
 <script src="tabac.js?v=1"></script>
 <script src="transport.js?v=2"></script>
 <script src="circuits.js?v=114"></script>
 <script src="tung.js?v=19"></script>
 <script src="prescription.js?v=4"></script>
-<script src="onglets.js?v=34"></script>
+<script src="onglets.js?v=35"></script>
 <script src="reseau.js?v=26"></script>
 <script src="carnet.js?v=16"></script>
 </body>
