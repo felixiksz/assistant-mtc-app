@@ -158,7 +158,7 @@ class FichesNotes {
       const pos = {};
       hors = [];
       pts.forEach(p => { const k = this.caseDe(c, p); if (k) (pos[k] = pos[k] || []).push(p); else hors.push(p); });
-      grille = `<div class="aj-grille">${c.grille.map(k => `<div class="aj-case"><span class="aj-canal">${escapeHtml(k)}</span>${(pos[k] || []).map(p => `<div>${aff(p)}</div>`).join("")}</div>`).join("")}</div>`;
+      grille = `<div class="aj-grille">${c.grille.map(k => `<div class="aj-case">${(pos[k] || []).length ? "" : `<span class="aj-canal">${escapeHtml(k)}</span>`}${(pos[k] || []).map(p => `<div>${aff(p)}</div>`).join("")}</div>`).join("")}</div>`;
     }
     return `<div class="aj-res"><div class="aj-circ">${c ? escapeHtml(nom) : '<span class="muted">circuit non choisi</span>'}</div>${grille}</div>` +
       `<p class="aj-pied" data-aj="${a.id}"><strong>${escapeHtml(a.texte)}</strong>${hors.length ? ` · hors grille : ${hors.map(aff).join(", ")}` : ""}${a.note ? ` — ${this.texte(a.note)}` : ""} ${this.boutonsAjout(a.id)}</p>`;

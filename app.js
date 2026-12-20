@@ -2323,12 +2323,11 @@ const Syndromes = {
     const ligne = (lib, corps) => `<div class="aj-row"><div class="aj-lab">${lib}</div><div class="aj-val">${corps}</div></div>`;
     const acZangFu = (t.acupuncture_zang_fu && t.acupuncture_zang_fu.length)
       ? ligne("Acupuncture des zàng fǔ", t.acupuncture_zang_fu.map(x => `<p class="aj-ligne">${tcmHighlightInline(escapeHtml(x))}</p>`).join("")) : "";
-    const canalDe = x => (typeof Reseau !== "undefined" && estPoint(x)) ? Reseau.canalDe(x) : "";
     const acClassique = (t.acupuncture_classique && t.acupuncture_classique.length)
       ? ligne("Acupuncture classique", t.acupuncture_classique.map(c => {
           const grille = (c.groupes || []).map(g => {
             const l = Array.isArray(g) ? g : [g];
-            return `<div class="aj-case"><span class="aj-canal">${escapeHtml(canalDe(l[0]))}</span>${l.map(x => `<div>${pt(x)}</div>`).join("")}</div>`;
+            return `<div class="aj-case">${l.map(x => `<div>${pt(x)}</div>`).join("")}</div>`;
           }).join("");
           return `<div class="aj-res"><div class="aj-circ"><span data-couple="${escapeHtml(c.couple_canaux || "")}">${escapeHtml(c.couple_canaux || "")}</span></div><div class="aj-grille">${grille}</div></div>` +
             (c.pour_toutes_situations_associe ? `<p class="aj-pied"><span class="muted">Pour toutes les situations, avec ce circuit :</span> ${escapeHtml(c.pour_toutes_situations_associe)}</p>` : "");
