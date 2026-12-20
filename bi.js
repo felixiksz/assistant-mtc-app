@@ -143,20 +143,30 @@ class FichesNotes {
       const pts = a.type === "reseau" ? (a.points || []).map(x => x.point) : this.codes(a.texte);
       const etiquette = a.type === "reseau" ? "Réseau" : a.type === "association" ? "Association" : "Point";
       const fiches = a.type === "reseau" ? "" : pts.map(c => `<a href="#" class="circ-ptlien" data-aj-fiche="${escapeHtml(c)}" title="Ouvrir la fiche du point">${escapeHtml(c)}</a>`).join(" + ");
+      const circ = a.circuit && typeof Circuits !== "undefined" ? Circuits.parId(a.circuit) : null;
+      const schema = a.type === "reseau" && circ && typeof Reseau !== "undefined" ? `<details class="aj-schema" open><summary>Schéma : mains et pieds, de chaque côté</summary>${Reseau.schema(a)}</details>` : "";
       const corps = a.type === "reseau"
-        ? `<strong>${escapeHtml(a.texte)}</strong>${a.circuit ? ` <span class="muted">(circuit : ${escapeHtml(a.circuit)})</span>` : ""} : ${pts.map(escapeHtml).join(", ")}`
+        ? `<strong>${escapeHtml(a.texte)}</strong>${circ ? ` <span class="muted">(circuit : ${escapeHtml(Circuits.nomCourt(circ))})</span>` : ""} : ${pts.map(escapeHtml).join(", ")}`
         : fiches;
       return `<li data-aj="${a.id}"><span class="aj-type">${etiquette}</span> ${corps}${a.note ? ` — ${this.texte(a.note)}` : ""} ` +
         `<button type="button" class="cmp-add consult-add" data-aj-cons="${a.id}" title="Ajouter à la consultation en cours">＋ Consultation</button>` +
-        `<button type="button" class="cmp-add" data-aj-suppr="${a.id}" title="Retirer">Retirer</button></li>`;
+        `<button type="button" class="cmp-add" data-aj-suppr="${a.id}" title="Retirer">Retirer</button>${schema}</li>`;
     }).join("");
     return `<div class="aj-bloc" data-aj-cle="${escapeHtml(cle)}"><h4 class="sec-sub">Mes points, associations et réseaux</h4>` +
       (lignes ? `<ul class="tcm-list">${lignes}</ul>` : `<p class="muted">Rien d’ajouté pour l’instant.</p>`) +
       `<div class="aj-form"><input type="text" class="aj-texte" placeholder="Point (V 12) ou association (VB 20 + DM 16)" aria-label="Point ou association de points">` +
       `<input type="text" class="aj-note" placeholder="Raison (facultatif)" aria-label="Raison">` +
-      `<button type="button" class="cmp-add" data-aj-ajouter>Ajouter</button>` +
-      `<button type="button" class="cmp-add" data-aj-reseau title="Garde ici les points et le circuit de la consultation en cours (sans le nom de la patiente)">Garder la consultation en cours comme réseau</button></div>` +
+      `<button type="button" class="cmp-add" data-aj-ajouter>Ajouter</button></div>` +
+      `<div class="aj-form"><label class="muted" for="aj-circ-${escapeHtml(cle).replace(/[^a-z0-9]/gi, "")}">Réseau sur le circuit</label>` +
+      `<select class="aj-circuit" id="aj-circ-${escapeHtml(cle).replace(/[^a-z0-9]/gi, "")}">${this.optionsCircuits()}</select>` +
+      `<button type="button" class="cmp-add" data-aj-reseau title="Les points écrits ci-dessus (VB 20 + DM 16 + …), ou à défaut ceux de la consultation en cours ; jamais le nom de la patiente">Proposer ce réseau</button></div>` +
       `<p class="muted aj-avis"></p></div>`;
+  }
+
+  optionsCircuits() {
+    if (typeof Circuits === "undefined" || !(Circuits.liste || []).length) return `<option value="">(circuits non chargés)</option>`;
+    const cur = (typeof Reseau !== "undefined" && Reseau.etat && Reseau.etat.circuit) || "";
+    return `<option value="">Choisir un circuit…</option>` + Circuits.liste.map(c => `<option value="${escapeHtml(c.id)}"${c.id === cur ? " selected" : ""}>${escapeHtml(Circuits.nomCourt(c))} (${escapeHtml(c.grille.join(", "))})</option>`).join("");
   }
 
   async sauverAjouts(cle, liste) {
@@ -193,12 +203,18 @@ class FichesNotes {
       bloc.querySelector("[data-aj-ajouter]").addEventListener("click", ajouter);
       bloc.querySelectorAll(".aj-texte, .aj-note").forEach(i => i.addEventListener("keydown", ev => { if (ev.key === "Enter") ajouter(); }));
       bloc.querySelector("[data-aj-reseau]").addEventListener("click", () => {
-        const et = Reseau.etat;
-        if (!(et.points || []).length) { avis("La consultation en cours n’a pas encore de points."); return; }
-        const nom = note().value.trim() || saisie().value.trim() || "Réseau";
-        const a = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), type: "reseau", texte: nom, circuit: et.circuit || "",
-          points: et.points.map(p => ({ point: p.point, canal: p.canal || "", raison: p.raison || "", tung: !!p.tung, tungId: p.tungId || "" })) };
-        enregistrer([...liste(), a]);
+        const et = Reseau.etat, circuit = bloc.querySelector(".aj-circuit").value;
+        const codes = saisie().value.trim() ? this.codes(saisie().value) : [];
+        let points;
+        if (codes.length) {
+          points = codes.map(c => { const e = Reseau.entreePoint(c); return { point: e ? e.id.replace(/\s+/g, "") : c, canal: e ? e.canal : Reseau.canalDe(c), raison: "", cote: "", tung: false, tungId: "" }; });
+        } else {
+          points = (et.points || []).map(p => ({ point: p.point, canal: p.canal || "", raison: p.raison || "", cote: p.cote || "", tung: !!p.tung, tungId: p.tungId || "" }));
+        }
+        if (!points.length) { avis("Écris les points du réseau (VB 20 + DM 16 + …) ou ajoute-les à la consultation en cours."); return; }
+        if (!circuit) { avis("Choisis le circuit : c’est lui qui donne le petit tableau des mains et des pieds."); return; }
+        const nom = note().value.trim() || "Réseau";
+        enregistrer([...liste(), { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), type: "reseau", texte: nom, circuit, points }]);
       });
       bloc.querySelectorAll("[data-aj-suppr]").forEach(b => b.addEventListener("click", () => enregistrer(liste().filter(x => x.id !== b.dataset.ajSuppr))));
       bloc.querySelectorAll("[data-aj-cons]").forEach(b => b.addEventListener("click", () => {

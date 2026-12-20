@@ -1920,4 +1920,5 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
 .aj-form input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-width: 12rem; flex: 1 1 12rem; }
 .aj-form .cmp-add { margin: 0; }
 .aj-avis { min-height: 1.2em; margin: 0.3rem 0 0; }
-
+.aj-form select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
+.aj-schema { margin-top: 0.4rem; } .aj-schema > summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; } .aj-schema .reseau-schema { max-width: 20rem; }

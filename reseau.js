@@ -124,7 +124,7 @@ const Reseau = {
     if (deja) { this.ouvrir(); this.avertir(nom + " est déjà dans le réseau."); this.surligner(deja.id); return; }
     const id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     this.snap();
-    this.etat.points.push({ id, point: nom, canal: p.canal || (p.tung ? "" : this.canalDe(nom)), cote: "", raison: p.raison || "", source: p.source || "", tung: !!p.tung, tungId: p.tungId || "" });
+    this.etat.points.push({ id, point: nom, canal: p.canal || (p.tung ? "" : this.canalDe(nom)), cote: p.cote || "", raison: p.raison || "", source: p.source || "", tung: !!p.tung, tungId: p.tungId || "" });
     this.sauver();
     this.ouvrir();
     this.surligner(id);
@@ -254,11 +254,12 @@ const Reseau = {
   },
 
   // ---------- schéma : le circuit avec les points choisis écrits près de chaque canal
-  schema() {
-    const c = this.etat.circuit && typeof Circuits !== "undefined" ? Circuits.parId(this.etat.circuit) : null;
+  schema(e) {
+    e = e || this.etat;
+    const c = e.circuit && typeof Circuits !== "undefined" ? Circuits.parId(e.circuit) : null;
     if (!c) return `<p class="muted">Choisis un circuit pour voir le schéma.</p>`;
     const pts = {}, horsGrille = {}, tung = [], libelles = {};
-    this.ordonne().forEach(p => {
+    this.ordonne(e).forEach(p => {
       const k = p.canal;
       if (p.tung) {
         // un point Tung rattaché à un canal s'écrit à la place de ce canal, comme les autres points (son nom sans le numéro) ; sans canal, il est listé sous le schéma
