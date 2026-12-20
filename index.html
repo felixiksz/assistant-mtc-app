@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Young+Serif&family=Noto+Serif:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=209">
+<link rel="stylesheet" href="style.css?v=210">
 <script src="theme.js?v=6"></script>
 </head>
 <body>
@@ -35,6 +35,7 @@
       </div>
       <div class="menu-groupe"><div class="menu-titre">Diagnostic</div>
         <button class="tab-btn" data-tab="syndromes">Syndromes</button>
+        <button class="tab-btn" data-tab="bi-obstructions">Obstructions bì</button>
         <button class="tab-btn" data-tab="diag-signes">Diagnostic par signes</button>
         <button class="tab-btn" data-tab="cas-pratique">Exemples de cas cliniques</button>
         <button class="tab-btn" data-tab="tableaux-psy">Tableaux Psy</button>
@@ -492,6 +493,19 @@
     </article>
   </section>
 
+  <!-- ===================== ONGLET OBSTRUCTIONS BÌ (notes personnelles) ===================== -->
+  <section id="tab-bi-obstructions" class="tab-panel">
+    <div class="formules-layout">
+      <aside class="formules-sidebar">
+        <ul id="bi-list"></ul>
+        <p id="bi-count" class="muted"></p>
+      </aside>
+      <article id="bi-detail" class="formule-detail">
+        <p class="muted">Chargement...</p>
+      </article>
+    </div>
+  </section>
+
   <!-- ===================== ONGLET CÉPHALÉES PAR ZONE (notes personnelles) ===================== -->
   <section id="tab-cephalees-zones" class="tab-panel">
     <article id="cephalees-zones-detail" class="formule-detail">
@@ -582,15 +596,16 @@
 
 </main>
 
-<script src="app.js?v=191"></script>
+<script src="app.js?v=192"></script>
 <script src="douze.js?v=1"></script>
 <script src="cephalees.js?v=1"></script>
+<script src="bi.js?v=1"></script>
 <script src="tabac.js?v=1"></script>
 <script src="transport.js?v=2"></script>
 <script src="circuits.js?v=114"></script>
 <script src="tung.js?v=19"></script>
 <script src="prescription.js?v=4"></script>
-<script src="onglets.js?v=35"></script>
+<script src="onglets.js?v=36"></script>
 <script src="reseau.js?v=26"></script>
 <script src="carnet.js?v=16"></script>
 </body>
