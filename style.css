@@ -1921,4 +1921,17 @@ sup.cours-ref, span.cours-ref { font-size: 0.72rem; font-weight: 700; color: var
 .aj-form .cmp-add { margin: 0; }
 .aj-avis { min-height: 1.2em; margin: 0.3rem 0 0; }
 .aj-form select { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
-.aj-schema { margin-top: 0.4rem; } .aj-schema > summary { cursor: pointer; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; } .aj-schema .reseau-schema { max-width: 20rem; }
+.aj-tab { border: 2px solid var(--line); margin-top: 0.4rem; }
+.aj-row { display: grid; grid-template-columns: 9rem 1fr; border-top: 2px solid var(--line); }
+.aj-row:first-child { border-top: none; }
+.aj-lab { background: var(--accent-soft); padding: 0.5rem 0.6rem; font-size: 1.05rem; display: flex; align-items: center; border-right: 2px solid var(--line); }
+.aj-val { padding: 0.4rem 0.6rem; min-width: 0; }
+.aj-item { padding: 0.15rem 0; }
+.aj-res { display: grid; grid-template-columns: 8rem 1fr; border: 1px solid var(--line); margin-top: 0.3rem; }
+.aj-circ { padding: 0.5rem; display: flex; align-items: center; border-right: 1px solid var(--line); }
+.aj-grille { display: grid; grid-template-columns: 1fr 1fr; }
+.aj-case { padding: 0.35rem 0.5rem; border: 1px solid var(--line); min-height: 3.2rem; }
+.aj-canal { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+.aj-pied { margin: 0.25rem 0 0.5rem; }
+@media (max-width: 640px) { .aj-row { grid-template-columns: 1fr; } .aj-lab { border-right: none; border-bottom: 2px solid var(--line); } .aj-res { grid-template-columns: 1fr; } .aj-circ { border-right: none; border-bottom: 1px solid var(--line); } }
+
