@@ -27,7 +27,7 @@ const ProtocoleTabac = {
   reseau(r) {
     const cel = c => `<td><small class="muted">${escapeHtml(c.nom)}</small><br>${c.points.map(p => this.lier(p)).join("<br>")}</td>`;
     return `<div class="tabac-reseau"><h5>${escapeHtml(r.titre)}</h5>${r.note ? `<p class="muted">${escapeHtml(r.note)}</p>` : ""}` +
-      `<table class="tabac-table"><thead><tr><th colspan="2">${r.axe.map(a => this.lier(a)).join(", ")}</th></tr></thead><tbody>` +
+      `<table class="tabac-table">${(r.axe || []).length ? `<thead><tr><th colspan="2">${r.axe.map(a => this.lier(a)).join(", ")}</th></tr></thead>` : ""}<tbody>` +
       `<tr>${r.haut.map(cel).join("")}</tr><tr>${r.bas.map(cel).join("")}</tr></tbody></table></div>`;
   },
   figure(d, id, grande) {
@@ -35,7 +35,7 @@ const ProtocoleTabac = {
     return im ? `<figure class="tabac-fig${grande ? " tabac-grande" : ""}"><a class="tabac-lien" data-fichier="${escapeHtml(im.fichier)}" href="#" target="_blank" rel="noopener" title="Ouvrir l'image en grand"><img data-fichier="${escapeHtml(im.fichier)}" alt="${escapeHtml(im.alt)}"></a><figcaption class="muted">${escapeHtml(im.legende)}</figcaption></figure>` : "";
   },
   section(d, s) {
-    return `<section class="tabac-section"><h4>${escapeHtml(s.titre)}</h4>${s.intro ? `<p>${this.lier(s.intro)}</p>` : ""}${this.figure(d, s.image)}` +
+    return `<section class="tabac-section"><h4>${escapeHtml(s.titre)}</h4>${s.intro ? `<p>${this.lier(s.intro)}</p>` : ""}${(s.images || [s.image]).map(i => this.figure(d, i)).join("")}` +
       (s.puces ? `<ul>${s.puces.map(p => this.puce(p)).join("")}</ul>` : "") +
       (s.reseaux ? s.reseaux.map(r => this.reseau(r)).join("") : "") +
       (s.tableau ? this.tableau(s.tableau) : "") + `</section>`;
