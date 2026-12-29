@@ -4194,36 +4194,68 @@ const Points = {
     } catch (e) { this.cours = {}; }
     // associations de points tirées de tes notes de cours (visio) : facultatives
     try { this.assocCours = (await Store.readJSON("cours_zhong_li/associations_visio.json")).associations || []; } catch (e) { this.assocCours = []; }
+    // choix des points en sciatalgie et en cruralgie (document de cours sur la hernie discale) : facultatif, absent d'une copie partagée
+    try { if (await Store.existe("notes_personnelles/choix_points_sciatalgie.json") !== false) this.choixSciat = await Store.readJSON("notes_personnelles/choix_points_sciatalgie.json"); } catch (e) { this.choixSciat = null; }
     this.renderGroups();
     this.renderList(this.entries);
   },
 
   cours: {},
   assocCours: [],
+  choixSciat: null,
+  // « Choix en sciatalgie et en cruralgie » : le raisonnement du document sur la hernie discale, point par point
+  choixHtml(id) {
+    const c = this.choixSciat, p = c && c.points && c.points[id];
+    if (!p) return "";
+    const lien = q => `<a href="#" class="circ-ptlien" data-pt-fiche="${escapeHtml(q)}">${escapeHtml(q)}</a>`;
+    const lignes = (p.lignes || []).map(l => /^– /.test(l) ? `<li class="cours-sous">${tcmHighlightInline(escapeHtml(l.slice(2)))}</li>` : `<li>${tcmHighlightInline(escapeHtml(l))}</li>`).join("");
+    const assoc = (p.associations || []).map(a => `<li><strong>${escapeHtml(id)}</strong> + ${a.avec.map(lien).join(" + ")} : ${tcmHighlightInline(escapeHtml(a.texte))}</li>`).join("");
+    return `<section class="cours-notes"><h3>Choix en sciatalgie et en cruralgie</h3>` +
+      (c.principe ? `<p class="muted">${escapeHtml(c.principe)}</p>` : "") +
+      `<ul class="tcm-list">${lignes}</ul>` +
+      (assoc ? `<p class="cours-bloc"><strong>Associations</strong></p><ul class="tcm-list">${assoc}</ul>` : "") +
+      `<p class="muted">Source : ${escapeHtml(c.source || "")}</p></section>`;
+  },
   // commentaires du cours sur un point : explication du nom, historique, autres noms, note, et références (notes de bas de page : classiques cités)
-  coursHtml(id) {
+  // ce que la fiche dit déjà : les lignes du cours dont (presque) tous les mots y figurent ne sont pas répétées
+  dejaDansFiche(d) {
+    const STOP = new Set("de du des la le les et en un une au aux a d l s qui que dans sur par pour est il se sa son ses ou ce cet cette on y ne pas plus avec autre autres tel tels telle telles deux ainsi comme".split(" "));
+    const mots = t => normalizeSearch(String(t).replace(/⟦\d+⟧/g, " ").replace(/[（(][^()（）]*[\u4e00-\u9fff][^()（）]*[)）]/g, " ").replace(/[\u4e00-\u9fff]+/g, " ")).split(/[^a-z0-9]+/).filter(w => w && !STOP.has(w)).map(w => w.length > 3 ? w.replace(/[sx]$/, "") : w);
+    const plat = normalizeSearch(flattenDetailText(d || {}));
+    const connus = new Set(mots(plat));
+    return {
+      ligne: x => { const m = mots(x); return m.length >= 2 && m.every(w => connus.has(w)); },
+      point: p => { const c = normalizeSearch(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); return new RegExp("(^|[^a-z0-9])" + c + "(?![0-9])").test(plat); }
+    };
+  },
+  coursHtml(id, d) {
     const c = (this.cours || {})[id] || {};
-    const av = (this.assocCours || []).filter(a => a.points.includes(id) || (a.facultatifs || []).includes(id));
+    const deja = this.dejaDansFiche(d);
+    const av = (this.assocCours || []).filter(a => a.points.includes(id) || (a.facultatifs || []).includes(id))
+      .filter(a => ![...a.points, ...(a.facultatifs || [])].every(p => p === id || deja.point(p)));        // une association dont tous les points sont déjà cités dans la fiche n'est pas répétée
     if (!Object.keys(c).length && !av.length) return "";
     const notes = c.notes_bas_de_page || {};
     // texte du cours : un renvoi de note est écrit ⟦n⟧ ; les lignes commençant par « - » ou « ➢ » deviennent une liste
     const ligne = t => tcmHighlightInline(escapeHtml(t)).split(/⟦(\d+)⟧/).map((p, k) => k % 2 ? (notes[p] ? `<sup class="cours-ref">[${p}]</sup>` : "") : p).join("");
-    const bloc = (titre, t) => {
+    const bloc = (titre, t, sansDoublon) => {
       if (!t) return "";
-      const L = String(t).split(/\n/).filter(Boolean), puces = L.filter(x => /^(- |➢|•)/.test(x)).length;
+      const L = String(t).split(/\n/).filter(Boolean).filter(x => !sansDoublon || !deja.ligne(x));
+      if (!L.length) return "";
+      const puces = L.filter(x => /^(- |➢|•)/.test(x)).length;
       if (L.length > 1 && puces >= L.length - 1) return `<div class="cours-bloc"><strong>${titre}</strong><ul class="tcm-list">${L.map(x => `<li>${ligne(x.replace(/^(- |➢ ?|• ?)/, ""))}</li>`).join("")}</ul></div>`;
       return `<p class="cours-bloc"><strong>${titre}</strong> ${L.map(ligne).join("<br>")}</p>`;
     };
     const refs = Object.entries(notes).sort((a, b) => a[0] - b[0]);
-    return `<section class="cours-notes"><h3>Commentaires du cours</h3>` +
-      bloc("Explication du nom", c.explication_nom) + bloc("Autres noms", c.autres_noms) + bloc("Historique", c.historique) + bloc("Note du cours", c.note) +
+    const html = `<section class="cours-notes"><h3>Commentaires du cours</h3>` +
+      bloc("Explication du nom", c.explication_nom) + bloc("Autres noms", c.autres_noms) + bloc("Historique", c.historique) + bloc("Note du cours", c.note, true) +
       (av.length ? `<p class="cours-bloc"><strong>Associations de tes notes de cours</strong></p><ul class="tcm-list">${av.map(a => {
         const lien = p => p === id ? `<strong>${escapeHtml(p)}</strong>` : `<a href="#" class="circ-ptlien" data-pt-fiche="${escapeHtml(p)}">${escapeHtml(p)}</a>`;
         return `<li>${a.points.map(lien).join(" + ")}${(a.facultatifs || []).length ? ` <span class="muted">(+ ${a.facultatifs.map(lien).join(", ")} en option)</span>` : ""} : ${tcmHighlightInline(escapeHtml(a.texte))}</li>`;
       }).join("")}</ul>` : "") +
-      bloc("Actions selon l'acupuncture universitaire contemporaine", c.actions_universitaires) + bloc("Indications selon l'acupuncture universitaire contemporaine", c.indications_universitaires) + bloc("Indications classiques", c.indications_classiques) + bloc("Observations cliniques modernes", c.observations_modernes) + bloc("Associations du cours", c.associations) +
+      bloc("Actions selon l'acupuncture universitaire contemporaine", c.actions_universitaires, true) + bloc("Indications selon l'acupuncture universitaire contemporaine", c.indications_universitaires, true) + bloc("Indications classiques", c.indications_classiques, true) + bloc("Observations cliniques modernes", c.observations_modernes, true) + bloc("Associations du cours", c.associations, true) +
       (refs.length ? `<details class="cours-refs"><summary>Références du cours (${refs.length})</summary><ul class="tcm-list">${refs.map(([n, t]) => `<li><span class="cours-ref">[${n}]</span> ${tcmHighlightInline(escapeHtml(t))}</li>`).join("")}</ul></details>` : "") +
       (c.source ? `<p class="muted">Source : ${escapeHtml(c.source)}</p>` : `<p class="muted">Source : notes de visio du cours (École Zhōng Lì)</p>`) + `</section>`;
+    return /cours-bloc|cours-refs/.test(html) ? html : "";                    // plus rien que la fiche ne dise déjà : pas de bloc vide
   },
 
   renderGroups() {
@@ -4321,7 +4353,8 @@ const Points = {
       ${actions ? `<section><h3>Actions</h3>${actions}</section>` : ""}
       ${associations ? `<section><h3>Associations</h3>${associations}</section>` : ""}
       ${d.note ? `<section><h3>Note</h3><div class="tcm-text">${formatTcmText(d.note)}</div></section>` : ""}
-      ${this.coursHtml(entry.id)}
+      ${this.coursHtml(entry.id, d)}
+      ${this.choixHtml(entry.id)}
       <p class="muted">Source : base Jeu (Points des canaux.xlsx) + images localisation.jpg (Bibliothèque MTC)</p>
     `;
   },
