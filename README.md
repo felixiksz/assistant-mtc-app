@@ -58,6 +58,8 @@ Assistant-Diagnostic/
       jing_fang/                     → Shang Han Lun (6 niveaux) + Jin Gui Yao Lue
       occidental/                    → herboristerie occidentale
     reference/                       → bases substances et points
+    notes_livres/                    → résumés personnels d'ouvrages (Sù Wèn 74, pouls,
+                                       Dr Tan, diététique) — jamais copiés dans la base partagée
   cas/                              → anciens cas cliniques exportés en JSON (l'onglet « Fiche de cas » a été remplacé par « Comparer »)
 ```
 

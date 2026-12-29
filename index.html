@@ -46,6 +46,9 @@
         <button class="tab-btn" data-tab="circuits">Circuits</button>
         <button class="tab-btn" data-tab="tung">Points Tung</button>
       </div>
+      <div class="menu-groupe"><div class="menu-titre">Diététique</div>
+        <button class="tab-btn" data-tab="dietetique">Diététique</button>
+      </div>
       <div class="menu-groupe"><div class="menu-titre">Théorie</div>
         <button class="tab-btn" data-tab="psy">Principes Taoïstes</button>
         <button class="tab-btn" data-tab="su-wen-74">Sù Wèn 74 : dix-neuf mécanismes</button>
@@ -507,6 +510,20 @@
     </div>
   </section>
 
+  <!-- ===================== ONGLET DIÉTÉTIQUE (notes privées) ===================== -->
+  <section id="tab-dietetique" class="tab-panel">
+    <div class="formules-layout">
+      <aside class="formules-sidebar">
+        <div id="diet-vues" class="pts-view-toggle"></div>
+        <ul id="diet-list"></ul>
+        <p id="diet-count" class="muted"></p>
+      </aside>
+      <article id="diet-detail" class="formule-detail">
+        <p class="muted">Chargement...</p>
+      </article>
+    </div>
+  </section>
+
   <section id="tab-resp-pathologies" class="tab-panel">
     <div class="formules-layout">
       <aside class="formules-sidebar">
@@ -610,16 +627,17 @@
 
 </main>
 
-<script src="app.js?v=201"></script>
+<script src="app.js?v=202"></script>
 <script src="douze.js?v=1"></script>
 <script src="cephalees.js?v=1"></script>
 <script src="bi.js?v=8"></script>
+<script src="dietetique.js?v=1"></script>
 <script src="tabac.js?v=2"></script>
 <script src="transport.js?v=2"></script>
 <script src="circuits.js?v=114"></script>
 <script src="tung.js?v=19"></script>
 <script src="prescription.js?v=4"></script>
-<script src="onglets.js?v=37"></script>
+<script src="onglets.js?v=38"></script>
 <script src="reseau.js?v=27"></script>
 <script src="carnet.js?v=16"></script>
 </body>
