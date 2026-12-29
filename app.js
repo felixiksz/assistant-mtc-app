@@ -6918,18 +6918,23 @@ const GlobalSearch = {
       setTimeout(() => dsSurlignerOuvert(mots), 450);
     });
     this.results.querySelectorAll("li[data-i]").forEach(brancherLi);
+    const grille = this.results.querySelector(".gsr-grille"), pile = window.matchMedia("(max-width: 700px)");       // petit écran : catégories empilées, c'est la grille qui défile
+    const suites = [];
     this.results.querySelectorAll("ul[data-g]").forEach(ul => {
       const list = groups.get(cles[+ul.dataset.g]); let pos = PAS;
       const suite = () => {
-        while (pos < list.length && ul.scrollHeight - ul.scrollTop - ul.clientHeight < 300) {
+        const proche = () => pile.matches ? grille.scrollHeight - grille.scrollTop - grille.clientHeight < 300 : ul.scrollHeight - ul.scrollTop - ul.clientHeight < 300;
+        while (pos < list.length && proche()) {
           const fin = Math.min(list.length, pos + PAS), debut = ul.children.length;
           ul.insertAdjacentHTML("beforeend", list.slice(pos, fin).map(liHtml).join(""));
           [...ul.children].slice(debut).forEach(brancherLi);
           pos = fin;
         }
       };
+      suites.push(suite);
       ul.addEventListener("scroll", suite, { passive: true });
     });
+    if (grille) grille.addEventListener("scroll", () => { if (pile.matches) suites.forEach(s => s()); }, { passive: true });
   }
 };
 GlobalSearch.init();

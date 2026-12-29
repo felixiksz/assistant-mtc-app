@@ -1811,6 +1811,12 @@ table.croise-table th.croise-point-label, .croise-pt[data-croise-pt] { cursor: p
 #global-search-results .gsr-groupe > ul { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #global-search-results .gsr-group-label { flex: none; }
 @media (max-width: 700px) { #global-search-results .gsr-groupe { flex-basis: 86vw; } }
+/* petit écran : les catégories s'empilent (un seul défilement vertical) au lieu de colonnes à faire glisser de côté */
+@media (max-width: 700px) {
+  #global-search-results .gsr-grille, #global-search-results .gsr-grille.seul { flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: none; align-items: stretch; }
+  #global-search-results .gsr-groupe, #global-search-results .gsr-grille.seul .gsr-groupe { flex: none; max-width: none; width: 100%; border-right: 0; border-bottom: 1px solid var(--line); }
+  #global-search-results .gsr-groupe > ul { overflow: visible; flex: none; }
+}
 
 /* Commentaires du cours sur un point (explication du nom, historique, notes, références) */
 .cours-notes { background: color-mix(in srgb, var(--accent) 5%, transparent); padding: 0.6rem 0.8rem !important; border-left: 4px solid var(--accent); }
