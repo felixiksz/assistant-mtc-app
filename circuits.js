@@ -115,7 +115,13 @@ const Circuits = {
     const taille = o.taille || 120, fig = this.LIENS[c.figure] ? c.figure : 3;
     const g = c.grille || [], pts = o.points ? this.ranger(c, o.points) : null, E = o.gros ? 1.3 : 1, marge = o.gros ? 6 : 0;      // gros : noms de points plus grands (fenêtre de consultation)
     // tous les points sont écrits : les rangées s'écartent (et le dessin s'allonge) selon la hauteur des piles
+    const police = `font-family="var(--font-body, sans-serif)"`;
     const nomsDe = code => [...new Set(((pts && pts[code]) || []).map(t => this.clePoint(t)).filter(Boolean))];
+    // texte d'origine de chaque point : « Yin Tang », « shen men ou NADA » s'écrivent avec leurs espaces (clePoint les colle pour reconnaître les points)
+    const origines = {}; Object.values(pts || {}).flat().forEach(t => { const k = this.clePoint(t); if (k && !(k in origines)) origines[k] = this.pointBase(t); });
+    const affich = t => { const b = origines[t] || t; if (b === t || /^[A-Za-z]{1,3}\s?\d{1,2}$/.test(b)) return t; return b.length > 18 ? b.slice(0, 17).trimEnd() + "…" : b; };
+    // un texte trop long pour sa pastille est resserré dans la largeur disponible
+    const texteP = (x, y, t, w, fs, fill) => { const nat = t.length * 5.4 * (fs / 8.8); return `<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="700" ${police} fill="${fill}"${nat > w - 4 ? ` textLength="${(w - 4).toFixed(1)}" lengthAdjust="spacingAndGlyphs"` : ""}>${escapeHtml(t)}</text>`; };
     const sansNomDeCanal = (code, l) => !l.some(t => new RegExp("^" + this.cleP(code) + "\\d").test(this.cleP(t)));   // il faut alors une étiquette du canal
     const demi = code => { const n = nomsDe(code).length; return n ? (n * 11 * E + (n - 1) * 1.6) / 2 : 0; };
     const dessus = code => { const d = demi(code); return d ? d + (sansNomDeCanal(code, nomsDe(code)) ? 11.5 : 0) : 0; };
@@ -124,7 +130,6 @@ const Circuits = {
     const bas = yB + Math.max(30, demi(g[2]) + 1 - marge, demi(g[3]) + 1 - marge);
     const pos = this.POSITIONS.map(([x], i) => [x, i < 2 ? yH : yB]);
     const rayon = pts ? 24 : 16;
-    const police = `font-family="var(--font-body, sans-serif)"`;
     const paires = (g.length === 4 && g.every(Boolean)) ? this.liensReels(g) : this.LIENS[fig].flatMap(t => this.PAIRES[t]);
     const traits = paires.map(([a, b]) => `<line x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" stroke="var(--ink)" stroke-width="3.2" stroke-linecap="round"/>`).join("");
     const rond = (x, y, r, code, o2 = {}) => {
@@ -142,10 +147,10 @@ const Circuits = {
       const badge = code && sansNomDeCanal(code, aff) ? `<rect x="${x - wB / 2}" y="${yB}" width="${wB}" height="9" rx="4.5" fill="${yin ? col : "var(--bg)"}" stroke="${col}" stroke-width="1.3"${ajout ? ` stroke-dasharray="2.4 1.6"` : ""}/><text x="${x}" y="${yB + 7}" text-anchor="middle" font-size="6.6" font-weight="700" ${police} fill="${this.texteRond(code)}">${escapeHtml(code)}</text>` : "";
       const y0 = y - tot / 2;
       const pil = aff.map((t, k) => {
-        const nomP = (o.libelles && o.libelles[t]) || t;                 // point Tung : son nom, pas sa clé
-        const mv = this._mouv ? this._mouv.get(this.cleP(t)) : "", fond = mv && !this._nb ? this.COULEUR_MOUV[mv] : "var(--bg)", w = Math.max(20 * E, (nomP.length * 5.4 + 8) * E);
-        return `<g class="circ-pill" data-p="${escapeHtml(t)}"><title>${escapeHtml(nomP + (mv ? " — " + this.NOM_MOUV[mv] : ""))}</title><rect x="${x - w / 2}" y="${y0 + k * (hP + ec)}" width="${w}" height="${hP}" rx="3" fill="${fond}" stroke="#1d1d1b" stroke-width="0.8"/>` +
-          `<text x="${x}" y="${y0 + k * (hP + ec) + 8.2 * E}" text-anchor="middle" font-size="${8.8 * E}" font-weight="700" ${police} fill="${mv === "eau" && !this._nb ? "#FFFFFF" : "#1d1d1b"}">${escapeHtml(nomP)}</text></g>`;
+        const nomP = (o.libelles && o.libelles[t]) || affich(t);          // point Tung : son nom, pas sa clé
+        const mv = this._mouv ? this._mouv.get(this.cleP(t)) : "", fond = mv && !this._nb ? this.COULEUR_MOUV[mv] : "var(--bg)", w = Math.max(20 * E, Math.min(66 * E, (nomP.length * 5.4 + 8) * E));
+        return `<g class="circ-pill" data-p="${escapeHtml(t)}"><title>${escapeHtml((origines[t] || nomP) + (mv ? " — " + this.NOM_MOUV[mv] : ""))}</title><rect x="${x - w / 2}" y="${y0 + k * (hP + ec)}" width="${w}" height="${hP}" rx="3" fill="${fond}" stroke="#1d1d1b" stroke-width="0.8"/>` +
+          texteP(x, y0 + k * (hP + ec) + 8.2 * E, nomP, w, 8.8 * E, mv === "eau" && !this._nb ? "#FFFFFF" : "#1d1d1b") + `</g>`;
       }).join("");
       return badge + pil;
     };
@@ -168,8 +173,8 @@ const Circuits = {
     const axeCols = axe.map(k => [...new Set((pts[k] || []).map(t => this.clePoint(t)).filter(Boolean))]);
     const hAx = 11 * E, ecAx = 1.6, nAx = axeCols.length ? Math.max(...axeCols.map(l => l.length)) : 0;
     const axeH = axe.length ? nAx * (hAx + ecAx) + 8 : 0;
-    const axeSvg = axeCols.map((l, ci) => { const x = axeCols.length === 1 ? 60 : (ci === 0 ? 33 : 87); return l.map((t, r) => { const w = Math.max(20 * E, (t.length * 5.4 + 8) * E), y = bas + 2 + marge + r * (hAx + ecAx);
-      return `<g class="circ-pill" data-p="${escapeHtml(t)}"><title>${escapeHtml(t)}</title><rect x="${x - w / 2}" y="${y}" width="${w}" height="${hAx}" rx="3" fill="#E4E2DA" stroke="#1d1d1b" stroke-width="0.8"/><text x="${x}" y="${y + 8.2 * E}" text-anchor="middle" font-size="${8.8 * E}" font-weight="700" ${police} fill="#1d1d1b">${escapeHtml(t)}</text></g>`; }).join(""); }).join("");
+    const axeSvg = axeCols.map((l, ci) => { const x = axeCols.length === 1 ? 60 : (ci === 0 ? 33 : 87); return l.map((t, r) => { const nomA = affich(t), w = Math.max(20 * E, Math.min(axeCols.length > 1 ? 52 * E : 90 * E, (nomA.length * 5.4 + 8) * E)), y = bas + 2 + marge + r * (hAx + ecAx);
+      return `<g class="circ-pill" data-p="${escapeHtml(t)}"><title>${escapeHtml(origines[t] || t)}</title><rect x="${x - w / 2}" y="${y}" width="${w}" height="${hAx}" rx="3" fill="#E4E2DA" stroke="#1d1d1b" stroke-width="0.8"/>${texteP(x, y + 8.2 * E, nomA, w, 8.8 * E, "#1d1d1b")}</g>`; }).join(""); }).join("");
     // ajouts possibles : canaux en pointillé sous la figure, « + » devant, trait entre eux quand ils vont ensemble
     const groupes = o.ajouts ? (c.ajouts || []).filter(a => (a.canaux || []).length) : [];
     const grosse = a => !!pts && a.canaux.some(k => ((pts[k]) || []).length);
